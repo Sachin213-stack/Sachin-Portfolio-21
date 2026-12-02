@@ -21,6 +21,7 @@ import FallingText from '@/components/FallingText';
 import Grainient from '@/components/Grainient';
 import LaserFlow from '@/components/LaserFlow';
 import GridDistortion from '@/components/GridDistortion';
+import HeroParticleBurst from '@/components/HeroParticleBurst';
 import MicroSlats from '@/components/MicroSlats';
 import VariableProximity from '@/components/VariableProximity';
 import './index.css';
@@ -300,10 +301,12 @@ function SmoothScroll() {
       const aboutProgress = getProgress(aboutRect, viewportHeight);
       const contactProgress = getProgress(contactRect, viewportHeight);
 
-      if (heroCopy && heroArt) {
+      if (heroCopy) {
         heroCopy.style.setProperty('--hero-copy-y', `${-heroExit * 18 * motionScale}px`);
         heroCopy.style.setProperty('--hero-copy-z', `${-heroExit * 32 * motionScale}px`);
         heroCopy.style.setProperty('--hero-copy-scale', `${1 - heroExit * 0.02 * motionScale}`);
+      }
+      if (heroArt) {
         heroArt.style.setProperty('--hero-art-y', `${-heroExit * 24 * motionScale}px`);
         heroArt.style.setProperty('--hero-art-z', `${-heroExit * 72 * motionScale}px`);
         heroArt.style.setProperty('--hero-art-scale', `${1 - heroExit * 0.035 * motionScale}`);
@@ -420,7 +423,8 @@ function StackLaserBackground() {
     <LaserFlow
       surfaceLevel={1}
       beamPosition={0.65}
-      color="#858ef5"
+      color="#2563EB"
+      theme="light"
       intensity={1.8}
       flare={1.5}
       spread={1}
@@ -682,12 +686,19 @@ function PortfolioProximityTextEffects() {
   return targets.map(item => <PortfolioProximityText key={item.id} item={item} />);
 }
 
+function HeroParticleBursts() {
+  const target = document.getElementById('home');
+  if (!target) return null;
+  return createPortal(<HeroParticleBurst />, target);
+}
+
 const mount = document.getElementById('laser-flow-root');
 if (mount) {
   const root = createRoot(mount);
   root.render(
     <>
       <SmoothScroll />
+      <HeroParticleBursts />
       <StackLaserBackground />
       <StackGrainientBackground />
       <StackSkillFallingText />

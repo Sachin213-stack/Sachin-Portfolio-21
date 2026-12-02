@@ -69,6 +69,8 @@ export default function FallingText({
     let visible = true;
     let armed = true;
     let cancelled = false;
+    let lastLogoTap: HTMLSpanElement | null = null;
+    let lastLogoTapAt = 0;
 
     const placeWalls = () => {
       if (!engine) return;
@@ -263,6 +265,37 @@ export default function FallingText({
     const onClick = () => {
       if (trigger === 'click') fall();
     };
+    const onLogoPointerDown = (event: PointerEvent) => {
+      if (!items?.length || reducedMotion || !(event.target instanceof Element)) return;
+      const logo = event.target.closest<HTMLSpanElement>('.is-skill-logo');
+      if (!logo || !block.contains(logo)) return;
+
+      const tappedAt = event.timeStamp;
+      if (logo !== lastLogoTap || tappedAt - lastLogoTapAt > 400) {
+        lastLogoTap = logo;
+        lastLogoTapAt = tappedAt;
+        return;
+      }
+
+      lastLogoTap = null;
+      lastLogoTapAt = 0;
+      fall();
+
+      pieces.forEach(piece => {
+        piece.released = true;
+        Matter.Body.setStatic(piece.body, false);
+        Matter.Sleeping.set(piece.body, false);
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 16 + Math.random() * 8;
+        Matter.Body.setVelocity(piece.body, {
+          x: Math.cos(angle) * speed,
+          y: Math.sin(angle) * speed
+        });
+        Matter.Body.setAngularVelocity(piece.body, (Math.random() - 0.5) * 0.6);
+      });
+      quietSince = 0;
+      wake();
+    };
 
     const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(placeWalls);
     resizeObserver?.observe(container);
@@ -292,6 +325,7 @@ export default function FallingText({
     container.addEventListener('pointerleave', onLeave);
     container.addEventListener('pointermove', onMove);
     container.addEventListener('click', onClick);
+    container.addEventListener('pointerdown', onLogoPointerDown);
 
     if (trigger === 'auto') {
       const ready = document.fonts?.ready ?? Promise.resolve();
@@ -308,6 +342,7 @@ export default function FallingText({
       container.removeEventListener('pointerleave', onLeave);
       container.removeEventListener('pointermove', onMove);
       container.removeEventListener('click', onClick);
+      container.removeEventListener('pointerdown', onLogoPointerDown);
       reset();
     };
   }, [groups, restoreDelay, trigger]);
