@@ -28,6 +28,9 @@ interface Piece {
 
 const WALL = 500;
 const STEP = 1000 / 60;
+const SCROLL_THRESHOLDS = [0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3];
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 export default function FallingText({
   text,
@@ -65,6 +68,10 @@ export default function FallingText({
     let elapsed = 0;
     let lastFrame = 0;
     let quietSince = 0;
+    let settleFrames = 0;
+    let fallWidth = 0;
+    let fallHeight = 0;
+    let resizeTimer = 0;
     let inside = false;
     let visible = true;
     let armed = true;
@@ -72,16 +79,50 @@ export default function FallingText({
     let lastLogoTap: HTMLSpanElement | null = null;
     let lastLogoTapAt = 0;
 
+    const isScrollTriggerReached = (entry: IntersectionObserverEntry) => {
+      const targetHeight = Math.max(1, entry.boundingClientRect.height);
+      const viewportHeight = Math.max(1, entry.rootBounds?.height ?? window.innerHeight);
+      const visibleHeight = entry.intersectionRect.height;
+      return (
+        entry.intersectionRatio >= 0.3 ||
+        (targetHeight > viewportHeight && visibleHeight >= Math.min(targetHeight * 0.3, viewportHeight * 0.35))
+      );
+    };
+
+    const isContainerInScrollRange = () => {
+      const rect = container.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      if (rect.width <= 0 || rect.height <= 0 || vh <= 0) return false;
+      const visibleH = Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0));
+      if (visibleH <= 0) return false;
+      if (rect.height > vh) {
+        return visibleH >= Math.min(rect.height * 0.3, vh * 0.35);
+      }
+      return visibleH / rect.height >= 0.3;
+    };
+
     const placeWalls = () => {
       if (!engine) return;
       const width = container.clientWidth;
       const height = container.clientHeight;
+      if (width <= 0 || height <= 0) return;
       const [floor, left, right, ceiling] = walls;
       Matter.Body.setPosition(floor, { x: width / 2, y: height + WALL / 2 });
       Matter.Body.setPosition(left, { x: -WALL / 2, y: height / 2 });
       Matter.Body.setPosition(right, { x: width + WALL / 2, y: height / 2 });
       Matter.Body.setPosition(ceiling, { x: width / 2, y: -WALL / 2 });
-      pieces.forEach(piece => Matter.Sleeping.set(piece.body, false));
+      pieces.forEach(piece => {
+        const halfW = Math.max(1, piece.width / 2);
+        const halfH = Math.max(1, piece.height / 2);
+        const clampedX = clamp(piece.body.position.x, halfW, Math.max(halfW, width - halfW));
+        const clampedY = clamp(piece.body.position.y, halfH, Math.max(halfH, height - halfH));
+        if (clampedX !== piece.body.position.x || clampedY !== piece.body.position.y) {
+          Matter.Body.setPosition(piece.body, { x: clampedX, y: clampedY });
+        }
+        Matter.Sleeping.set(piece.body, false);
+      });
+      settleFrames = 0;
+      quietSince = 0;
     };
 
     const reset = () => {
@@ -104,6 +145,10 @@ export default function FallingText({
       });
       pieces = [];
       walls = [];
+      fallWidth = 0;
+      fallHeight = 0;
+      settleFrames = 0;
+      quietSince = 0;
       block.style.minHeight = '';
       delete container.dataset.phase;
     };
@@ -158,7 +203,13 @@ export default function FallingText({
         element.style.transform = `translate3d(${(body.position.x - width / 2).toFixed(2)}px, ${(body.position.y - height / 2).toFixed(2)}px, 0) rotate(${body.angle.toFixed(4)}rad)`;
       });
 
-      const settled = pieces.every(piece => piece.released && (piece.body.isSleeping || piece.body.speed < 0.05));
+      const allCalm = pieces.every(piece => piece.released && (piece.body.isSleeping || piece.body.speed < 0.05));
+      if (allCalm) {
+        settleFrames += 1;
+      } else {
+        settleFrames = 0;
+      }
+      const settled = allCalm && settleFrames >= 6;
       if (restoreDelay > 0 && settled && !inside) {
         quietSince ||= now;
         if (now - quietSince > restoreDelay * 1000) {
@@ -185,8 +236,13 @@ export default function FallingText({
       if (reducedMotion || engine) return;
       const elements = Array.from(block.querySelectorAll<HTMLSpanElement>('[data-piece]'));
       if (!elements.length) return;
+      const containerWidth = container.clientWidth;
+      const containerHeight = container.clientHeight;
+      if (containerWidth <= 0 || containerHeight <= 0) return;
 
       const bounds = container.getBoundingClientRect();
+      fallWidth = containerWidth;
+      fallHeight = containerHeight;
       block.style.minHeight = `${block.offsetHeight}px`;
       const rects = elements.map(element => {
         const rect = element.getBoundingClientRect();
@@ -208,9 +264,13 @@ export default function FallingText({
       ];
       pieces = elements.map((element, index) => {
         const rect = rects[index];
+        const halfW = Math.max(1, rect.width / 2);
+        const halfH = Math.max(1, rect.height / 2);
+        const bodyX = clamp(rect.x + halfW, halfW, Math.max(halfW, containerWidth - halfW));
+        const bodyY = clamp(rect.y + halfH, halfH, Math.max(halfH, containerHeight - halfH));
         const body = Matter.Bodies.rectangle(
-          rect.x + rect.width / 2,
-          rect.y + rect.height / 2,
+          bodyX,
+          bodyY,
           Math.max(2, rect.width - 1),
           Math.max(2, rect.height - 1),
           { restitution: 0.2, friction: 0.5, frictionAir: 0.015, density: 0.0015 }
@@ -222,7 +282,7 @@ export default function FallingText({
         element.style.width = `${rect.width}px`;
         element.style.height = `${rect.height}px`;
         element.style.margin = '0';
-        element.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)`;
+        element.style.transform = `translate3d(${bodyX - halfW}px, ${bodyY - halfH}px, 0)`;
         return {
           element,
           body,
@@ -236,6 +296,7 @@ export default function FallingText({
       });
       Matter.Composite.add(world.world, [...walls, ...pieces.map(piece => piece.body)]);
       engine = world;
+      settleFrames = 0;
       placeWalls();
       container.dataset.phase = 'falling';
       elapsed = 0;
@@ -244,12 +305,77 @@ export default function FallingText({
       wake();
     };
 
-    const onEnter = () => {
-      inside = true;
+    const scheduleRefall = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        resizeTimer = 0;
+        if (cancelled || engine || container.clientWidth <= 0 || container.clientHeight <= 0) return;
+        if (trigger === 'scroll') {
+          if (!visible || !isContainerInScrollRange()) {
+            armed = true;
+            return;
+          }
+          armed = false;
+        }
+        fall();
+      }, 180);
+    };
+
+    const onResize = () => {
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width <= 0 || height <= 0) {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = 0;
+        if (engine) {
+          reset();
+          if (trigger === 'scroll') armed = true;
+        }
+        return;
+      }
+
+      if (!engine) {
+        if (resizeTimer) scheduleRefall();
+        return;
+      }
+
+      const widthDelta = Math.abs(width - fallWidth);
+      const heightDelta = Math.abs(height - fallHeight);
+      const meaningfulWidthShift =
+        widthDelta >= 24 || (fallWidth > 0 && widthDelta / fallWidth >= 0.08);
+      const largeHeightDrop =
+        fallHeight > 0 && (heightDelta >= 120 || height < fallHeight * 0.72);
+
+      if (meaningfulWidthShift || largeHeightDrop) {
+        reset();
+        if (trigger === 'scroll') {
+          armed = true;
+          if (visible && isContainerInScrollRange()) {
+            scheduleRefall();
+          }
+        } else if (trigger === 'auto') {
+          scheduleRefall();
+        }
+        return;
+      }
+
+      fallWidth = width;
+      fallHeight = height;
+      placeWalls();
+      wake();
+    };
+
+    const onEnter = (event: PointerEvent) => {
+      if (event.pointerType !== 'touch') inside = true;
       if (trigger === 'hover') fall();
     };
     const onLeave = () => {
       inside = false;
+    };
+    const onPointerCancel = () => {
+      inside = false;
+      lastLogoTap = null;
+      lastLogoTapAt = 0;
     };
     const onMove = (event: PointerEvent) => {
       if (
@@ -267,6 +393,7 @@ export default function FallingText({
     };
     const onLogoPointerDown = (event: PointerEvent) => {
       if (!items?.length || reducedMotion || !(event.target instanceof Element)) return;
+      if (container.dataset.phase === 'restoring') return;
       const logo = event.target.closest<HTMLSpanElement>('.is-skill-logo');
       if (!logo || !block.contains(logo)) return;
 
@@ -280,6 +407,7 @@ export default function FallingText({
       lastLogoTap = null;
       lastLogoTapAt = 0;
       fall();
+      if (!engine || container.dataset.phase === 'restoring') return;
 
       pieces.forEach(piece => {
         piece.released = true;
@@ -293,11 +421,12 @@ export default function FallingText({
         });
         Matter.Body.setAngularVelocity(piece.body, (Math.random() - 0.5) * 0.6);
       });
+      settleFrames = 0;
       quietSince = 0;
       wake();
     };
 
-    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(placeWalls);
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
     resizeObserver?.observe(container);
     const intersectionObserver =
       typeof IntersectionObserver === 'undefined'
@@ -308,7 +437,7 @@ export default function FallingText({
               visible = entry.isIntersecting;
               if (visible) wake();
               if (trigger !== 'scroll') return;
-              if (entry.intersectionRatio >= 0.3) {
+              if (entry.isIntersecting && isScrollTriggerReached(entry)) {
                 if (armed) {
                   armed = false;
                   fall();
@@ -317,15 +446,16 @@ export default function FallingText({
                 armed = true;
               }
             },
-            { threshold: [0, 0.3] }
+            { threshold: SCROLL_THRESHOLDS }
           );
     intersectionObserver?.observe(container);
 
-    container.addEventListener('pointerenter', onEnter);
-    container.addEventListener('pointerleave', onLeave);
-    container.addEventListener('pointermove', onMove);
+    container.addEventListener('pointerenter', onEnter, { passive: true });
+    container.addEventListener('pointerleave', onLeave, { passive: true });
+    container.addEventListener('pointercancel', onPointerCancel, { passive: true });
+    container.addEventListener('pointermove', onMove, { passive: true });
     container.addEventListener('click', onClick);
-    container.addEventListener('pointerdown', onLogoPointerDown);
+    container.addEventListener('pointerdown', onLogoPointerDown, { passive: true });
 
     if (trigger === 'auto') {
       const ready = document.fonts?.ready ?? Promise.resolve();
@@ -336,10 +466,12 @@ export default function FallingText({
 
     return () => {
       cancelled = true;
+      window.clearTimeout(resizeTimer);
       intersectionObserver?.disconnect();
       resizeObserver?.disconnect();
       container.removeEventListener('pointerenter', onEnter);
       container.removeEventListener('pointerleave', onLeave);
+      container.removeEventListener('pointercancel', onPointerCancel);
       container.removeEventListener('pointermove', onMove);
       container.removeEventListener('click', onClick);
       container.removeEventListener('pointerdown', onLogoPointerDown);
@@ -352,7 +484,7 @@ export default function FallingText({
       ref={containerRef}
       className={`falling-text-root ${className}`.trim()}
       data-trigger={trigger}
-      style={{ fontSize, '--falling-text-accent': accentColor } as CSSProperties}
+      style={{ fontSize, touchAction: 'pan-y', '--falling-text-accent': accentColor } as CSSProperties}
     >
       <div ref={textRef} className="falling-text-copy">
         {groups.map((group, index) => (

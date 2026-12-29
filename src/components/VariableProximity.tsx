@@ -123,18 +123,20 @@ const VariableProximity = forwardRef<HTMLSpanElement, VariableProximityProps>((p
     if (!root) return;
     let frame = 0;
     let live = true;
-    let lastWidth = -1;
+    const callerWhiteSpace = style?.whiteSpace ?? '';
 
     const measure = () => {
       frame = 0;
       if (!live) return;
       const words = Array.from(root.querySelectorAll<HTMLElement>('[data-word]'));
       const breaks = Array.from(root.querySelectorAll<HTMLElement>('br'));
+      const spaces = Array.from(root.querySelectorAll<HTMLElement>('[data-space]'));
       const letters = letterRefs.current.filter((letter): letter is HTMLSpanElement => Boolean(letter));
-      const saved = letters.map(letter => letter.style.fontVariationSettings);
-      const wrap = root.style.whiteSpace;
-      root.style.whiteSpace = 'normal';
+      const savedLetters = letters.map(letter => letter.style.fontVariationSettings);
+      const savedSpaces = spaces.map(node => node.style.display);
+      root.style.whiteSpace = callerWhiteSpace || 'normal';
       breaks.forEach(node => (node.style.display = 'none'));
+      spaces.forEach(node => (node.style.display = ''));
       letters.forEach(letter => (letter.style.fontVariationSettings = fromFontVariationSettings));
       const starts: number[] = [];
       let lastTop: number | null = null;
@@ -143,34 +145,37 @@ const VariableProximity = forwardRef<HTMLSpanElement, VariableProximityProps>((p
         if (lastTop !== null && top > lastTop + 2) starts.push(index);
         lastTop = top;
       });
-      letters.forEach((letter, index) => (letter.style.fontVariationSettings = saved[index]));
+      letters.forEach((letter, index) => (letter.style.fontVariationSettings = savedLetters[index]));
       breaks.forEach(node => (node.style.display = ''));
-      root.style.whiteSpace = wrap;
+      spaces.forEach((node, index) => (node.style.display = savedSpaces[index]));
       const key = starts.join(',');
+      root.style.whiteSpace = callerWhiteSpace || 'nowrap';
       setLineStarts(previous => (previous === key ? previous : key));
     };
 
-    const queue = (entries?: ResizeObserverEntry[]) => {
-      const width = entries?.[0]?.contentRect.width;
-      if (width !== undefined) {
-        if (Math.abs(width - lastWidth) < 1) return;
-        lastWidth = width;
-      }
+    const queue = () => {
+      if (!live) return;
+      if (!callerWhiteSpace) root.style.whiteSpace = 'normal';
       if (!frame) frame = requestAnimationFrame(measure);
     };
 
     measure();
     const parent = root.parentElement;
-    const observer = parent && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(queue) : null;
+    const ancestor = parent?.parentElement ?? null;
+    const observer =
+      (parent || ancestor) && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(queue) : null;
     if (parent) observer?.observe(parent);
-    document.fonts?.ready.then(() => queue());
+    if (ancestor) observer?.observe(ancestor);
+    window.addEventListener('resize', queue, { passive: true });
+    void document.fonts?.ready.then(queue);
 
     return () => {
       live = false;
       cancelAnimationFrame(frame);
       observer?.disconnect();
+      window.removeEventListener('resize', queue);
     };
-  }, [label, fromFontVariationSettings, fontSize]);
+  }, [label, fromFontVariationSettings, fontSize, style?.whiteSpace]);
 
   useEffect(() => {
     const { pointer, levels, targets } = stateRef.current;
@@ -403,7 +408,9 @@ const VariableProximity = forwardRef<HTMLSpanElement, VariableProximityProps>((p
     lineStarts
   ]);
 
-  const words = label.split(' ');
+  const words = useMemo(() => label.split(/\s+/).filter(Boolean), [label]);
+  const totalLetters = useMemo(() => words.reduce((sum, word) => sum + word.length, 0), [words]);
+  letterRefs.current.length = totalLetters;
   const breakSet = new Set(lineStarts ? lineStarts.split(',').map(Number) : []);
   let letterIndex = 0;
 
@@ -423,7 +430,14 @@ const VariableProximity = forwardRef<HTMLSpanElement, VariableProximityProps>((p
     >
       {words.map((word, wordIndex) => (
         <Fragment key={wordIndex}>
-          {breakSet.has(wordIndex) && <br />}
+          {wordIndex > 0 && (
+            <>
+              {breakSet.has(wordIndex) && <br />}
+              <span data-space="" style={breakSet.has(wordIndex) ? { display: 'none' } : undefined}>
+                {' '}
+              </span>
+            </>
+          )}
           <span data-word="" className="inline-block whitespace-nowrap">
             {word.split('').map(letter => {
               const currentLetterIndex = letterIndex++;
@@ -445,7 +459,6 @@ const VariableProximity = forwardRef<HTMLSpanElement, VariableProximityProps>((p
                 </span>
               );
             })}
-            {wordIndex < words.length - 1 && <span className="inline-block">&nbsp;</span>}
           </span>
         </Fragment>
       ))}

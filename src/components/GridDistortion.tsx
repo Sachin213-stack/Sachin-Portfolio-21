@@ -261,10 +261,17 @@ export default function GridDistortion({
     let last = 0;
     let visible = true;
     let alive = true;
+    let hasSize = false;
 
     const layout = () => {
-      const cols = settingsRef.current.grid;
-      const rows = Math.max(1, Math.round((cols * state.height) / state.width));
+      if (!hasSize || gl.isContextLost()) return;
+      const targetGrid = settingsRef.current.grid;
+      const cols =
+        state.width < 600
+          ? clamp(Math.round(targetGrid * clamp(state.width / 560, 0.5, 1)), 6, targetGrid)
+          : targetGrid;
+      const maxRows = state.width < 600 ? 72 : 120;
+      const rows = clamp(Math.round((cols * state.height) / Math.max(1, state.width)), 2, maxRows);
       if (cols === state.cols && rows === state.rows) return;
       state.cols = cols;
       state.rows = rows;
@@ -296,11 +303,13 @@ export default function GridDistortion({
       weight: number
     ) => {
       const { sim, cols, rows, width, height } = state;
-      const reach = Math.max(1, currentSettings.radius * width);
+      if (cols <= 0 || rows <= 0 || width <= 0 || height <= 0) return;
+      const refWidth = Math.max(width, Math.min(height, 560));
+      const reach = Math.max(1, currentSettings.radius * refWidth);
       const cellWidth = width / cols;
       const cellHeight = height / rows;
       const speed = Math.hypot(dx, dy);
-      const limit = (0.25 + currentSettings.strength) * 0.4 * width;
+      const limit = (0.25 + currentSettings.strength) * 0.4 * refWidth;
       const fromCol = Math.max(0, Math.floor((x - reach) / cellWidth));
       const toCol = Math.min(cols - 1, Math.floor((x + reach) / cellWidth));
       const fromRow = Math.max(0, Math.floor((y - reach) / cellHeight));
@@ -377,13 +386,15 @@ export default function GridDistortion({
 
     const compose = (currentSettings: DistortionSettings) => {
       const { sim, out, cols, rows, width, height, time } = state;
+      if (!out.length) return;
       out.set(sim);
       if (!state.ripples.length || reduceMotion) return;
       const cellWidth = width / cols;
       const cellHeight = height / rows;
+      const refWidth = Math.max(width, Math.min(height, 560));
       const span = Math.hypot(width, height);
       const band = Math.max(cellWidth, cellHeight) * 1.2 + span * 0.03;
-      const amount = width * (0.03 + currentSettings.strength * 0.3);
+      const amount = refWidth * (0.03 + currentSettings.strength * 0.3);
       state.ripples = state.ripples.filter((ripple) => time - ripple.start < RIPPLE_LIFE);
       for (const ripple of state.ripples) {
         const age = (time - ripple.start) / RIPPLE_LIFE;
@@ -405,11 +416,13 @@ export default function GridDistortion({
     };
 
     const render = () => {
+      if (!hasSize || state.cols <= 0 || state.rows <= 0 || gl.isContextLost()) return;
       const { width, height } = state;
-      const aspect = width / height;
-      const cover = aspect > state.imageAspect
-        ? [1, state.imageAspect / aspect]
-        : [aspect / state.imageAspect, 1];
+      const aspect = clamp(width / Math.max(1, height), 0.2, 5);
+      const imageAspect = Math.max(0.1, state.imageAspect);
+      const cover = aspect > imageAspect
+        ? [1, imageAspect / aspect]
+        : [aspect / imageAspect, 1];
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
@@ -427,7 +440,7 @@ export default function GridDistortion({
 
     const frame = (now: number) => {
       raf = 0;
-      if (!alive || !visible) return;
+      if (!alive || !visible || !hasSize || document.hidden || gl.isContextLost()) return;
       const currentSettings = settingsRef.current;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
@@ -446,7 +459,7 @@ export default function GridDistortion({
     };
 
     const wake = () => {
-      if (raf || !alive || !visible) return;
+      if (raf || !alive || !visible || !hasSize || document.hidden || gl.isContextLost()) return;
       raf = requestAnimationFrame(frame);
     };
 
@@ -456,17 +469,19 @@ export default function GridDistortion({
       image.crossOrigin = 'anonymous';
       image.decoding = 'async';
       image.onload = () => {
-        if (!alive || request !== state.request) return;
+        if (!alive || request !== state.request || gl.isContextLost()) return;
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, imageTexture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         state.imageAspect = image.naturalWidth / Math.max(1, image.naturalHeight);
-        layout();
-        if (settingsRef.current.intro && !reduceMotion) scramble();
         state.loaded = true;
-        wake();
+        if (hasSize) {
+          layout();
+          if (settingsRef.current.intro && !reduceMotion) scramble();
+          wake();
+        }
       };
       image.onerror = () => console.error(`Unable to load grid distortion background: ${src}`);
       image.src = src;
@@ -474,6 +489,10 @@ export default function GridDistortion({
 
     const onPointerMove = (event: PointerEvent) => {
       const bounds = root.getBoundingClientRect();
+      if (bounds.width <= 0 || bounds.height <= 0) {
+        pointer.inside = false;
+        return;
+      }
       const x = event.clientX - bounds.left;
       const y = event.clientY - bounds.top;
       const inside = x >= 0 && y >= 0 && x <= bounds.width && y <= bounds.height;
@@ -490,6 +509,7 @@ export default function GridDistortion({
     const onPointerDown = (event: PointerEvent) => {
       if (!settingsRef.current.clickRipple || reduceMotion) return;
       const bounds = root.getBoundingClientRect();
+      if (bounds.width <= 0 || bounds.height <= 0) return;
       const x = event.clientX - bounds.left;
       const y = event.clientY - bounds.top;
       if (x < 0 || y < 0 || x > bounds.width || y > bounds.height) return;
@@ -498,13 +518,51 @@ export default function GridDistortion({
       wake();
     };
 
+    const onTouchEnd = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') pointer.inside = false;
+    };
+
+    const onPointerLeave = () => {
+      pointer.inside = false;
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        last = 0;
+      } else {
+        last = 0;
+        wake();
+      }
+    };
+
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      state.width = Math.max(1, root.clientWidth);
-      state.height = Math.max(1, root.clientHeight);
-      canvas.width = Math.round(state.width * dpr);
-      canvas.height = Math.round(state.height * dpr);
+      if (gl.isContextLost()) return;
+      const rawWidth = root.clientWidth;
+      const rawHeight = root.clientHeight;
+      if (rawWidth <= 0 || rawHeight <= 0) {
+        hasSize = false;
+        return;
+      }
+      const hadSize = hasSize;
+      hasSize = true;
+      const compact = rawWidth <= 768 || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+      const maxDpr = compact ? 1.25 : 1.5;
+      const pixelBudget = compact ? 1.0e6 : 2.2e6;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr, Math.sqrt(pixelBudget / (rawWidth * rawHeight)));
+      state.width = rawWidth;
+      state.height = rawHeight;
+      canvas.width = Math.max(1, Math.round(state.width * dpr));
+      canvas.height = Math.max(1, Math.round(state.height * dpr));
       layout();
+      if (!hadSize && state.loaded && settingsRef.current.intro && !reduceMotion) scramble();
       compose(settingsRef.current);
       render();
       wake();
@@ -538,6 +596,11 @@ export default function GridDistortion({
     visibilityObserver?.observe(root);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointerup', onTouchEnd, { passive: true });
+    window.addEventListener('pointercancel', onTouchEnd, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onPointerLeave);
+    document.addEventListener('visibilitychange', onVisibility);
+    canvas.addEventListener('webglcontextlost', onContextLost);
     motionPreference.addEventListener('change', onMotionPreferenceChange);
     resize();
 
@@ -549,6 +612,11 @@ export default function GridDistortion({
       visibilityObserver?.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onTouchEnd);
+      window.removeEventListener('pointercancel', onTouchEnd);
+      document.documentElement.removeEventListener('pointerleave', onPointerLeave);
+      document.removeEventListener('visibilitychange', onVisibility);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       motionPreference.removeEventListener('change', onMotionPreferenceChange);
       gl.deleteTexture(imageTexture);
       gl.deleteTexture(fieldTexture);
@@ -556,6 +624,7 @@ export default function GridDistortion({
       gl.deleteProgram(program);
       gl.deleteShader(vertex);
       gl.deleteShader(fragment);
+      if (!canvas.isConnected && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
   }, []);
 

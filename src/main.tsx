@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
 import Lenis from 'lenis';
@@ -23,6 +23,7 @@ import LaserFlow from '@/components/LaserFlow';
 import GridDistortion from '@/components/GridDistortion';
 import HeroParticleBurst from '@/components/HeroParticleBurst';
 import MicroSlats from '@/components/MicroSlats';
+import ScrollReactiveThread from '@/components/ScrollReactiveThread';
 import VariableProximity from '@/components/VariableProximity';
 import './index.css';
 
@@ -119,7 +120,7 @@ const STACK_SKILL_LOGOS = new Map([
 // Uses event delegation on document so it survives FallingText's DOM moves.
 // Tooltip is position:fixed so overflow:hidden on parent containers cannot clip it.
 
-function initSkillTooltip() {
+function initSkillTooltip(): () => void {
   const tip = document.createElement('div');
   tip.className = 'skill-tooltip';
   tip.setAttribute('role', 'tooltip');
@@ -134,32 +135,68 @@ function initSkillTooltip() {
 
   const SHOW_DELAY = 500; // ms before tooltip appears
   const HIDE_DELAY = 120; // ms grace period on leave
+  const coarseOrNoHover = window.matchMedia('(hover: none), (pointer: coarse)');
 
   let showTimer = 0;
   let hideTimer = 0;
-  let activeEl:  HTMLElement | null = null;
-  let insideTip  = false;
+  let activeEl: HTMLElement | null = null;
+  let insideTip = false;
+  let openedByTap = false;
+  let lastPointerDownAt = 0;
+  let lastPointerType = '';
+  let handledPointerUpAt = 0;
+  let pendingTap: {
+    pointerId: number;
+    x: number;
+    y: number;
+    target: HTMLElement | null;
+    moved: boolean;
+  } | null = null;
+
+  const isTouchLike = (pointerType: string) =>
+    pointerType === 'touch' || (pointerType !== 'mouse' && coarseOrNoHover.matches);
+
+  const findTipTarget = (node: EventTarget | null): HTMLElement | null => {
+    if (!(node instanceof Element)) return null;
+    const direct = node.closest<HTMLElement>('[data-tip-full]');
+    if (direct) return direct;
+    const pill = node.closest<HTMLElement>('.is-skill-logo');
+    return pill?.querySelector<HTMLElement>('[data-tip-full]') ?? null;
+  };
 
   // --- position helper (fixed coords, viewport-clamped) ---
   const position = (el: HTMLElement) => {
-    const rect = el.getBoundingClientRect();
-    const TW   = 240;
-    const GAP  = 10;
+    const anchor = el.closest<HTMLElement>('.is-skill-logo') ?? el;
+    const rect = anchor.getBoundingClientRect();
+    const vw = Math.max(1, document.documentElement.clientWidth || window.innerWidth);
+    const vh = Math.max(1, document.documentElement.clientHeight || window.innerHeight);
+    const edgePad = vw <= 360 ? 8 : 10;
+    const gap = 10;
+    const maxW = Math.max(160, vw - edgePad * 2);
+    const targetW = Math.min(240, maxW);
 
-    let left = rect.left + rect.width / 2 - TW / 2;
-    let top  = rect.top - tip.offsetHeight - GAP;
+    // Apply width before measuring offsetHeight so line wrapping matches final box
+    tip.style.width = `${targetW}px`;
+    tip.style.maxWidth = `${maxW}px`;
 
-    // clamp horizontal
-    left = Math.max(8, Math.min(left, window.innerWidth - TW - 8));
-    // flip below if too close to top
-    if (top < 8) top = rect.bottom + GAP;
+    const tipW = tip.offsetWidth || targetW;
+    const tipH = tip.offsetHeight;
 
-    tip.style.left  = `${left}px`;
-    tip.style.top   = `${top}px`;
-    tip.style.width = `${TW}px`;
+    let left = rect.left + rect.width / 2 - tipW / 2;
+    left = Math.max(edgePad, Math.min(left, vw - tipW - edgePad));
+
+    const spaceAbove = rect.top - edgePad - gap;
+    const spaceBelow = vh - rect.bottom - edgePad - gap;
+    let top = spaceAbove >= tipH || spaceAbove >= spaceBelow
+      ? rect.top - tipH - gap
+      : rect.bottom + gap;
+    top = Math.max(edgePad, Math.min(top, Math.max(edgePad, vh - tipH - edgePad)));
+
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top  = `${Math.round(top)}px`;
   };
 
-  const showNow = (el: HTMLElement) => {
+  const showNow = (el: HTMLElement, fromTap = false) => {
     clearTimeout(hideTimer);
     hideTimer = 0;
 
@@ -173,28 +210,33 @@ function initSkillTooltip() {
     tip.classList.add('is-visible');
     tip.setAttribute('aria-hidden', 'false');
     activeEl = el;
+    openedByTap = fromTap;
   };
 
   const hideTip = (delay = HIDE_DELAY) => {
     clearTimeout(showTimer);
     showTimer = 0;
     clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(() => {
+    const commitHide = () => {
       tip.classList.remove('is-visible');
       tip.style.display = 'none';
       tip.setAttribute('aria-hidden', 'true');
       activeEl = null;
       insideTip = false;
-    }, delay);
+      openedByTap = false;
+      hideTimer = 0;
+    };
+    if (delay <= 0) {
+      commitHide();
+      return;
+    }
+    hideTimer = window.setTimeout(commitHide, delay);
   };
 
-  // --- event delegation on document ---
-  // pointerenter fires once when pointer enters an element (no bubbling needed here)
-  // We use 'pointerover' which does bubble, so delegation works.
+  const onPointerOver = (e: PointerEvent) => {
+    if (isTouchLike(e.pointerType) || coarseOrNoHover.matches) return;
 
-  document.addEventListener('pointerover', (e) => {
-    // Check if we're over the tooltip itself
-    if (tip.contains(e.target as Node)) {
+    if (e.target instanceof Node && tip.contains(e.target)) {
       insideTip = true;
       clearTimeout(hideTimer);
       hideTimer = 0;
@@ -202,65 +244,208 @@ function initSkillTooltip() {
     }
     insideTip = false;
 
-    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-tip-full]');
+    const target = findTipTarget(e.target);
     if (!target) return;
 
-    // Same element already showing — do nothing
     if (target === activeEl && tip.classList.contains('is-visible')) return;
 
-    // New element — cancel any pending show/hide and start fresh timer
     clearTimeout(showTimer);
     clearTimeout(hideTimer);
     hideTimer = 0;
 
     showTimer = window.setTimeout(() => {
-      showNow(target);
+      showNow(target, false);
     }, SHOW_DELAY);
-  }, { passive: true });
+  };
 
-  document.addEventListener('pointerout', (e) => {
-    const leaving = (e.target as HTMLElement).closest<HTMLElement>('[data-tip-full]');
-    const entering = (e.relatedTarget as HTMLElement | null)?.closest<HTMLElement>('[data-tip-full]');
+  const onPointerOut = (e: PointerEvent) => {
+    if (isTouchLike(e.pointerType) || coarseOrNoHover.matches) return;
 
-    // Moving from one skill directly to another — showTimer will restart via pointerover
+    const leaving = findTipTarget(e.target);
+    const entering = findTipTarget(e.relatedTarget);
+
     if (entering) {
       clearTimeout(showTimer);
       showTimer = 0;
       return;
     }
 
-    // Leaving a skill entirely
     if (leaving) {
       clearTimeout(showTimer);
       showTimer = 0;
-      if (!insideTip) hideTip();
+      if (!insideTip && !openedByTap) hideTip();
     }
-  }, { passive: true });
+  };
 
-  // Tooltip itself — keep visible while pointer is on it
-  tip.addEventListener('pointerenter', () => {
+  const onPointerDown = (e: PointerEvent) => {
+    lastPointerDownAt = performance.now();
+    lastPointerType = e.pointerType;
+    const target = findTipTarget(e.target);
+    const touchOrCoarse = e.pointerType === 'touch' || coarseOrNoHover.matches;
+
+    if ((touchOrCoarse || openedByTap) && activeEl && !target) {
+      hideTip(0);
+    }
+
+    if ((touchOrCoarse || e.pointerType === 'pen') && e.isPrimary) {
+      pendingTap = {
+        pointerId: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        target,
+        moved: false
+      };
+    }
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (!pendingTap || e.pointerId !== pendingTap.pointerId || pendingTap.moved) return;
+    if (Math.hypot(e.clientX - pendingTap.x, e.clientY - pendingTap.y) > 10) {
+      pendingTap.moved = true;
+    }
+  };
+
+  const onPointerCancel = (e: PointerEvent) => {
+    if (pendingTap && e.pointerId === pendingTap.pointerId) {
+      pendingTap = null;
+    }
+  };
+
+  const onPointerUp = (e: PointerEvent) => {
+    if (!pendingTap || e.pointerId !== pendingTap.pointerId) return;
+    const tap = pendingTap;
+    pendingTap = null;
+    if (tap.moved) return;
+
+    handledPointerUpAt = performance.now();
+    const target = tap.target ?? findTipTarget(e.target);
+    if (!target) {
+      if (activeEl) hideTip(0);
+      return;
+    }
+
+    clearTimeout(showTimer);
+    showTimer = 0;
+    if (activeEl === target && tip.classList.contains('is-visible')) {
+      hideTip(0);
+    } else {
+      showNow(target, true);
+    }
+  };
+
+  const onClick = (e: MouseEvent) => {
+    // Skip synthetic click following our own pointerup tap handler
+    if (performance.now() - handledPointerUpAt < 350) return;
+    const touchOrCoarse = lastPointerType === 'touch' || coarseOrNoHover.matches;
+    const target = findTipTarget(e.target);
+
+    if (!touchOrCoarse) {
+      if (openedByTap && activeEl && !target) hideTip(0);
+      return;
+    }
+
+    if (!target) {
+      if (activeEl) hideTip(0);
+      return;
+    }
+
+    clearTimeout(showTimer);
+    showTimer = 0;
+    if (activeEl === target && tip.classList.contains('is-visible')) {
+      hideTip(0);
+    } else {
+      showNow(target, true);
+    }
+  };
+
+  const onTipEnter = () => {
     insideTip = true;
     clearTimeout(hideTimer);
     hideTimer = 0;
-  });
-  tip.addEventListener('pointerleave', () => {
-    insideTip = false;
-    hideTip();
-  });
+  };
 
-  // Keyboard support
-  document.addEventListener('focusin', (e) => {
-    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-tip-full]');
-    if (target) {
-      clearTimeout(showTimer);
-      clearTimeout(hideTimer);
-      showNow(target);
-    }
-  });
-  document.addEventListener('focusout', (e) => {
-    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-tip-full]');
+  const onTipLeave = () => {
+    insideTip = false;
+    if (!openedByTap) hideTip();
+  };
+
+  const onFocusIn = (e: FocusEvent) => {
+    const target = findTipTarget(e.target);
+    if (!target) return;
+    // Ignore focus caused directly by pointer tap/click so tap-to-toggle doesn't clash
+    if (performance.now() - lastPointerDownAt < 600) return;
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
+    showNow(target, false);
+  };
+
+  const onFocusOut = (e: FocusEvent) => {
+    if (openedByTap) return;
+    const target = findTipTarget(e.target);
     if (target) hideTip(0);
-  });
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    lastPointerDownAt = 0;
+    if (e.key === 'Escape' && activeEl) {
+      hideTip(0);
+    }
+  };
+
+  const syncVisiblePosition = () => {
+    if (!activeEl || !tip.classList.contains('is-visible')) return;
+    if (!activeEl.isConnected) {
+      hideTip(0);
+      return;
+    }
+    const anchor = activeEl.closest<HTMLElement>('.is-skill-logo') ?? activeEl;
+    const rect = anchor.getBoundingClientRect();
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    if (rect.bottom < -12 || rect.top > vh + 12) {
+      hideTip(0);
+      return;
+    }
+    position(activeEl);
+  };
+
+  document.addEventListener('pointerover', onPointerOver, { passive: true });
+  document.addEventListener('pointerout', onPointerOut, { passive: true });
+  document.addEventListener('pointerdown', onPointerDown, { passive: true });
+  document.addEventListener('pointermove', onPointerMove, { passive: true });
+  document.addEventListener('pointercancel', onPointerCancel, { passive: true });
+  document.addEventListener('pointerup', onPointerUp, { passive: true });
+  document.addEventListener('click', onClick);
+  tip.addEventListener('pointerenter', onTipEnter);
+  tip.addEventListener('pointerleave', onTipLeave);
+  document.addEventListener('focusin', onFocusIn);
+  document.addEventListener('focusout', onFocusOut);
+  document.addEventListener('keydown', onKeyDown);
+  window.addEventListener('scroll', syncVisiblePosition, { passive: true });
+  window.addEventListener('resize', syncVisiblePosition, { passive: true });
+  window.addEventListener('orientationchange', syncVisiblePosition, { passive: true });
+  window.visualViewport?.addEventListener('resize', syncVisiblePosition, { passive: true });
+
+  return () => {
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
+    document.removeEventListener('pointerover', onPointerOver);
+    document.removeEventListener('pointerout', onPointerOut);
+    document.removeEventListener('pointerdown', onPointerDown);
+    document.removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('pointercancel', onPointerCancel);
+    document.removeEventListener('pointerup', onPointerUp);
+    document.removeEventListener('click', onClick);
+    tip.removeEventListener('pointerenter', onTipEnter);
+    tip.removeEventListener('pointerleave', onTipLeave);
+    document.removeEventListener('focusin', onFocusIn);
+    document.removeEventListener('focusout', onFocusOut);
+    document.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('scroll', syncVisiblePosition);
+    window.removeEventListener('resize', syncVisiblePosition);
+    window.removeEventListener('orientationchange', syncVisiblePosition);
+    window.visualViewport?.removeEventListener('resize', syncVisiblePosition);
+    tip.remove();
+  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -268,7 +453,8 @@ function initSkillTooltip() {
 function SmoothScroll() {
   useEffect(() => {
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const compactViewport = window.matchMedia('(max-width: 820px)');
+    const compactViewport = window.matchMedia('(max-width: 900px), (max-height: 640px)');
+    const tightViewport = window.matchMedia('(max-width: 600px), (max-height: 480px)');
     const hero = document.querySelector<HTMLElement>('#home');
     const heroCopy = hero?.querySelector<HTMLElement>('.hero-copy');
     const heroArt = hero?.querySelector<HTMLElement>('.art');
@@ -280,6 +466,8 @@ function SmoothScroll() {
     const contactItems = Array.from(contact?.querySelectorAll<HTMLElement>('.contact > *') ?? []);
     let lenis: Lenis | undefined;
     let removeScrollListener: (() => void) | undefined;
+    let depthRafId = 0;
+    let disposed = false;
 
     const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
     const getProgress = (rect: DOMRect | null, viewportHeight: number) => {
@@ -288,8 +476,8 @@ function SmoothScroll() {
     };
 
     const updateScrollDepth = () => {
-      const viewportHeight = window.innerHeight;
-      const motionScale = compactViewport.matches ? 0.55 : 1;
+      const viewportHeight = Math.max(1, window.innerHeight || document.documentElement.clientHeight);
+      const motionScale = tightViewport.matches ? 0.35 : compactViewport.matches ? 0.55 : 1;
       const heroRect = hero?.getBoundingClientRect() ?? null;
       const stackRect = stack?.getBoundingClientRect() ?? null;
       const aboutRect = about?.getBoundingClientRect() ?? null;
@@ -354,12 +542,26 @@ function SmoothScroll() {
     };
 
     const updateScrollDepthWhenEnabled = () => {
+      if (disposed) return;
       if (motionPreference.matches) {
         clearScrollDepth();
         return;
       }
       updateScrollDepth();
     };
+
+    const scheduleDepthUpdate = (syncLenis = false) => {
+      if (disposed || depthRafId) return;
+      depthRafId = requestAnimationFrame(() => {
+        depthRafId = 0;
+        if (disposed) return;
+        if (syncLenis) lenis?.resize();
+        updateScrollDepthWhenEnabled();
+      });
+    };
+
+    const onViewportResize = () => scheduleDepthUpdate(false);
+    const onOrientationChange = () => scheduleDepthUpdate(true);
 
     const syncMotionPreference = () => {
       removeScrollListener?.();
@@ -376,15 +578,33 @@ function SmoothScroll() {
       }
     };
 
-    window.addEventListener('resize', updateScrollDepthWhenEnabled, { passive: true });
-    compactViewport.addEventListener('change', updateScrollDepthWhenEnabled);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(onViewportResize)
+        : null;
+    resizeObserver?.observe(document.documentElement);
+
+    window.addEventListener('resize', onViewportResize, { passive: true });
+    window.addEventListener('orientationchange', onOrientationChange, { passive: true });
+    window.visualViewport?.addEventListener('resize', onViewportResize, { passive: true });
+    compactViewport.addEventListener('change', onViewportResize);
+    tightViewport.addEventListener('change', onViewportResize);
     syncMotionPreference();
     motionPreference.addEventListener('change', syncMotionPreference);
+    document.fonts?.ready.then(() => {
+      if (!disposed) scheduleDepthUpdate(true);
+    });
 
     return () => {
+      disposed = true;
+      if (depthRafId) cancelAnimationFrame(depthRafId);
+      resizeObserver?.disconnect();
       motionPreference.removeEventListener('change', syncMotionPreference);
-      compactViewport.removeEventListener('change', updateScrollDepthWhenEnabled);
-      window.removeEventListener('resize', updateScrollDepthWhenEnabled);
+      compactViewport.removeEventListener('change', onViewportResize);
+      tightViewport.removeEventListener('change', onViewportResize);
+      window.removeEventListener('resize', onViewportResize);
+      window.removeEventListener('orientationchange', onOrientationChange);
+      window.visualViewport?.removeEventListener('resize', onViewportResize);
       removeScrollListener?.();
       lenis?.destroy();
       clearScrollDepth();
@@ -398,6 +618,7 @@ function StackLaserBackground() {
   const [active, setActive] = useState(false);
 
   useEffect(() => {
+    if (active) return;
     const section = document.getElementById('stack');
     if (!section) return;
 
@@ -406,23 +627,53 @@ function StackLaserBackground() {
       return;
     }
 
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        setActive(true);
-        observer.disconnect();
-      }
-    }, { rootMargin: `0px 0px -${Math.round(window.innerHeight * 0.4)}px 0px` });
+    let observer: IntersectionObserver | null = null;
+    let currentMargin = '';
 
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, []);
+    const getRootMargin = () => {
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      if (vh <= 540) return '0px 0px 0px 0px';
+      if (vh <= 720) return '0px 0px -15% 0px';
+      return '0px 0px -28% 0px';
+    };
+
+    const observe = () => {
+      const nextMargin = getRootMargin();
+      if (observer && nextMargin === currentMargin) return;
+      observer?.disconnect();
+      currentMargin = nextMargin;
+      observer = new IntersectionObserver(
+        entries => {
+          if (entries.some(entry => entry.isIntersecting)) {
+            setActive(true);
+            observer?.disconnect();
+            observer = null;
+          }
+        },
+        { rootMargin: currentMargin, threshold: 0 }
+      );
+      observer.observe(section);
+    };
+
+    observe();
+    window.addEventListener('resize', observe, { passive: true });
+    window.addEventListener('orientationchange', observe, { passive: true });
+    window.visualViewport?.addEventListener('resize', observe, { passive: true });
+
+    return () => {
+      window.removeEventListener('resize', observe);
+      window.removeEventListener('orientationchange', observe);
+      window.visualViewport?.removeEventListener('resize', observe);
+      observer?.disconnect();
+    };
+  }, [active]);
 
   if (!active) return null;
 
   return (
     <LaserFlow
       surfaceLevel={1}
-      beamPosition={0.65}
+      beamPosition={0.5}
       color="#2563EB"
       theme="light"
       intensity={1.8}
@@ -598,7 +849,13 @@ type ProximityTextTarget = {
   originalText: string;
 };
 
-function PortfolioProximityText({ item }: { item: ProximityTextTarget }) {
+function PortfolioProximityText({
+  item,
+  compact
+}: {
+  item: ProximityTextTarget;
+  compact: boolean;
+}) {
   const containerRef = useRef<HTMLElement | null>(item.element);
 
   return createPortal(
@@ -607,11 +864,11 @@ function PortfolioProximityText({ item }: { item: ProximityTextTarget }) {
       containerRef={containerRef}
       fromFontVariationSettings="'wght' 700, 'opsz' 14"
       toFontVariationSettings="'wght' 1000, 'opsz' 40"
-      radius={140}
+      radius={compact ? 96 : 140}
       falloff="linear"
       smoothing={0.2}
-      scale={1.04}
-      lift={0.035}
+      scale={compact ? 1.02 : 1.04}
+      lift={compact ? 0.02 : 0.035}
     />,
     item.element,
     item.id
@@ -620,12 +877,90 @@ function PortfolioProximityText({ item }: { item: ProximityTextTarget }) {
 
 function PortfolioProximityTextEffects() {
   const [targets, setTargets] = useState<ProximityTextTarget[]>([]);
+  const [enabled, setEnabled] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
+  const [compact, setCompact] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
+  );
+  const activeEntriesRef = useRef<ProximityTextTarget[]>([]);
+  const nextIdRef = useRef(0);
+
+  const restoreEntries = (onlyIfEmpty: boolean) => {
+    if (!activeEntriesRef.current.length) return;
+    const remaining: ProximityTextTarget[] = [];
+    const items = activeEntriesRef.current.splice(0);
+    items.forEach(item => {
+      const { element, originalText } = item;
+      if (onlyIfEmpty && element.childNodes.length > 0) {
+        remaining.push(item);
+        return;
+      }
+      delete element.dataset.portfolioProximity;
+      if (element.isConnected) {
+        element.replaceChildren(document.createTextNode(originalText));
+      }
+    });
+    if (remaining.length) {
+      activeEntriesRef.current.push(...remaining);
+    }
+  };
 
   useEffect(() => {
+    const fineHoverQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const compactQuery = window.matchMedia('(max-width: 768px)');
+
+    const syncFlags = () => {
+      setEnabled(fineHoverQuery.matches && !reducedMotionQuery.matches);
+      setCompact(compactQuery.matches);
+    };
+
+    syncFlags();
+    fineHoverQuery.addEventListener('change', syncFlags);
+    reducedMotionQuery.addEventListener('change', syncFlags);
+    compactQuery.addEventListener('change', syncFlags);
+
+    return () => {
+      fineHoverQuery.removeEventListener('change', syncFlags);
+      reducedMotionQuery.removeEventListener('change', syncFlags);
+      compactQuery.removeEventListener('change', syncFlags);
+    };
+  }, []);
+
+  // Restore original text synchronously after React unmounts portals (before paint)
+  useLayoutEffect(() => {
+    if (enabled) return;
+    restoreEntries(false);
+  }, [enabled]);
+
+  // Restore on full component unmount (after commitMutationEffects removes portals)
+  useEffect(() => {
+    return () => {
+      restoreEntries(true);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) {
+      setTargets(current => (current.length ? [] : current));
+      return;
+    }
+
     const selector = 'h1, h2, h3, h4, h5, h6, strong, b';
     const headingSelector = 'h1, h2, h3, h4, h5, h6';
-    const entries: ProximityTextTarget[] = [];
-    let nextId = 0;
+
+    const pruneDisconnected = () => {
+      const entries = activeEntriesRef.current;
+      const connected = entries.filter(item => item.element.isConnected);
+      if (connected.length !== entries.length) {
+        entries.splice(0, entries.length, ...connected);
+        setTargets([...connected]);
+      }
+    };
 
     const enhance = (scope: ParentNode) => {
       const candidates = [
@@ -649,41 +984,47 @@ function PortfolioProximityTextEffects() {
 
         element.replaceChildren();
         element.dataset.portfolioProximity = 'true';
-        const item = { id: nextId++, element, label, originalText };
-        entries.push(item);
+        const item = { id: nextIdRef.current++, element, label, originalText };
+        activeEntriesRef.current.push(item);
         added.push(item);
       });
 
-      if (added.length) setTargets(current => [...current, ...added]);
+      if (added.length) setTargets([...activeEntriesRef.current]);
     };
 
     enhance(document);
     const observer = new MutationObserver(records => {
       records.forEach(record => {
         record.addedNodes.forEach(node => {
-          if (node instanceof Element) enhance(node);
-          else if (node.parentElement) enhance(node.parentElement);
+          if (node instanceof Element) {
+            if (!node.closest('[data-portfolio-proximity="true"]')) {
+              enhance(node);
+            }
+          } else if (
+            node.parentElement &&
+            !node.parentElement.closest('[data-portfolio-proximity="true"]')
+          ) {
+            enhance(node.parentElement);
+          }
         });
       });
-
-      const connected = entries.filter(item => item.element.isConnected);
-      if (connected.length !== entries.length) {
-        entries.splice(0, entries.length, ...connected);
-        setTargets(connected);
-      }
+      pruneDisconnected();
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
+    window.addEventListener('resize', pruneDisconnected, { passive: true });
+    window.addEventListener('orientationchange', pruneDisconnected, { passive: true });
+
     return () => {
       observer.disconnect();
-      entries.forEach(({ element, originalText }) => {
-        delete element.dataset.portfolioProximity;
-        element.replaceChildren(document.createTextNode(originalText));
-      });
+      window.removeEventListener('resize', pruneDisconnected);
+      window.removeEventListener('orientationchange', pruneDisconnected);
     };
-  }, []);
+  }, [enabled]);
 
-  return targets.map(item => <PortfolioProximityText key={item.id} item={item} />);
+  return enabled
+    ? targets.map(item => <PortfolioProximityText key={item.id} item={item} compact={compact} />)
+    : null;
 }
 
 function HeroParticleBursts() {
@@ -692,12 +1033,17 @@ function HeroParticleBursts() {
   return createPortal(<HeroParticleBurst />, target);
 }
 
+function PortfolioScrollThread() {
+  return createPortal(<ScrollReactiveThread />, document.body);
+}
+
 const mount = document.getElementById('laser-flow-root');
 if (mount) {
   const root = createRoot(mount);
   root.render(
     <>
       <SmoothScroll />
+      <PortfolioScrollThread />
       <HeroParticleBursts />
       <StackLaserBackground />
       <StackGrainientBackground />
@@ -708,6 +1054,9 @@ if (mount) {
     </>
   );
   // Global DOM tooltip for skill monograms (works after FallingText physics moves DOM nodes)
-  initSkillTooltip();
-  import.meta.hot?.dispose(() => root.unmount());
+  const disposeTooltip = initSkillTooltip();
+  import.meta.hot?.dispose(() => {
+    disposeTooltip();
+    root.unmount();
+  });
 }

@@ -408,7 +408,7 @@ const Grainient = ({
     };
 
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const view = { width: 1, height: 1, ratio: 1 };
+    const view = { width: 1, height: 1, ratio: 1, hasSize: false };
     const ramp = new Float32Array(MAX_COLORS * 3);
     const stirs = new Float32Array(MAX_STIRS * 4);
     const stirWeights = new Float32Array(MAX_STIRS);
@@ -444,8 +444,9 @@ const Grainient = ({
     };
 
     const draw = () => {
+      if (!view.hasSize || gl.isContextLost()) return;
       const s = settingsRef.current;
-      const aspect = view.width / view.height;
+      const aspect = clamp(view.width / Math.max(1, view.height), 0.25, 4);
       syncPalette();
       gl.bindVertexArray(vao);
       gl.disable(gl.BLEND);
@@ -459,7 +460,7 @@ const Grainient = ({
       const radians = (s.angle * Math.PI) / 180;
       gl.uniform1i(fu.uType, s.type);
       gl.uniform2f(fu.uDir, Math.sin(radians), Math.cos(radians));
-      gl.uniform1f(fu.uExtent, aspect * Math.abs(Math.sin(radians)) + Math.abs(Math.cos(radians)));
+      gl.uniform1f(fu.uExtent, Math.max(0.25, aspect * Math.abs(Math.sin(radians)) + Math.abs(Math.cos(radians))));
       gl.uniform1f(fu.uBands, s.bands);
       gl.uniform1f(fu.uSoftness, s.softness);
       gl.uniform1f(fu.uFlow, s.flow);
@@ -487,10 +488,22 @@ const Grainient = ({
     };
 
     const resize = () => {
+      if (gl.isContextLost()) return;
+      const rawWidth = container.clientWidth;
+      const rawHeight = container.clientHeight;
+      if (rawWidth <= 0 || rawHeight <= 0) {
+        view.hasSize = false;
+        return;
+      }
+      view.hasSize = true;
       const s = settingsRef.current;
-      view.width = Math.max(1, container.clientWidth);
-      view.height = Math.max(1, container.clientHeight);
-      view.ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+      const compact = rawWidth <= 768 || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+      const maxDpr = compact ? 1.35 : 2;
+      const baseDpr = s.dpr ? clamp(s.dpr, 0.5, 2) : Math.min(window.devicePixelRatio || 1, maxDpr);
+      const pixelBudget = compact ? 1.1e6 : 2.8e6;
+      view.width = rawWidth;
+      view.height = rawHeight;
+      view.ratio = Math.min(baseDpr, Math.sqrt(pixelBudget / (rawWidth * rawHeight)));
       canvas.width = Math.max(1, Math.round(view.width * view.ratio));
       canvas.height = Math.max(1, Math.round(view.height * view.ratio));
       const width = Math.max(1, Math.round(canvas.width / 2));
@@ -567,7 +580,7 @@ const Grainient = ({
 
     const frame = (now: number) => {
       raf = 0;
-      if (!visible || document.hidden) return;
+      if (!visible || !view.hasSize || document.hidden || gl.isContextLost()) return;
       const s = settingsRef.current;
       const dt = last ? clamp((now - last) / 1000, 0.001, 0.05) : 1 / 60;
       last = now;
@@ -578,7 +591,7 @@ const Grainient = ({
         grainClock = 0;
         frameSeed = (frameSeed + 1) % 97;
       }
-      updateTouches(dt, view.width / view.height);
+      updateTouches(dt, clamp(view.width / Math.max(1, view.height), 0.25, 4));
       draw();
       const busy =
         (!reduce && (s.speed > 0 || s.grainAnimated)) || introClock < 1 || trail.length > 0 || spins.length > 0;
@@ -587,13 +600,19 @@ const Grainient = ({
     };
 
     function wake() {
-      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
+      if (!raf && visible && view.hasSize && !document.hidden && gl && !gl.isContextLost()) {
+        raf = requestAnimationFrame(frame);
+      }
     }
 
     const locate = (event: PointerEvent) => {
       const rect = container.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / Math.max(1, rect.width);
-      const y = 1 - (event.clientY - rect.top) / Math.max(1, rect.height);
+      if (rect.width <= 0 || rect.height <= 0) {
+        pointer.inside = false;
+        return;
+      }
+      const x = (event.clientX - rect.left) / rect.width;
+      const y = 1 - (event.clientY - rect.top) / rect.height;
       pointer.inside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
       pointer.x = x;
       pointer.y = y;
@@ -606,15 +625,16 @@ const Grainient = ({
 
     const onPointerMove = (event: PointerEvent) => {
       locate(event);
-      if (pointer.inside || trail.length) wake();
+      if (settingsRef.current.interactive && !reduce && (pointer.inside || trail.length)) wake();
     };
 
     const onPointerDown = (event: PointerEvent) => {
       locate(event);
       const s = settingsRef.current;
       if (!pointer.inside || !s.clickSwirl || reduce) return;
+      const aspect = clamp(view.width / Math.max(1, view.height), 0.25, 4);
       spins.unshift({
-        x: (pointer.x - 0.5) * (view.width / view.height),
+        x: (pointer.x - 0.5) * aspect,
         y: pointer.y - 0.5,
         age: 0,
         direction: pointer.vx < 0 ? 1 : -1
@@ -623,13 +643,31 @@ const Grainient = ({
       wake();
     };
 
+    const onTouchEnd = (event: PointerEvent) => {
+      if (event.pointerType !== 'touch') return;
+      pointer.inside = false;
+      pointer.fresh = true;
+    };
+
     const onPointerLeave = () => {
       pointer.inside = false;
     };
 
     const onVisibility = () => {
-      last = 0;
-      wake();
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        last = 0;
+      } else {
+        last = 0;
+        wake();
+      }
+    };
+
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      cancelAnimationFrame(raf);
+      raf = 0;
     };
 
     const resizeObserver = new ResizeObserver(resize);
@@ -639,13 +677,19 @@ const Grainient = ({
       if (visible) {
         last = 0;
         wake();
+      } else if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
       }
     });
     intersection.observe(container);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointerup', onTouchEnd, { passive: true });
+    window.addEventListener('pointercancel', onTouchEnd, { passive: true });
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
+    canvas.addEventListener('webglcontextlost', onContextLost);
     resize();
     wakeRef.current = wake;
 
@@ -656,14 +700,17 @@ const Grainient = ({
       intersection.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onTouchEnd);
+      window.removeEventListener('pointercancel', onTouchEnd);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       gl.deleteTexture(target);
       gl.deleteFramebuffer(buffer);
       gl.deleteVertexArray(vao);
       gl.deleteProgram(field.program);
       gl.deleteProgram(composite.program);
-      if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
+      if (!canvas.isConnected && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
   }, []);
 

@@ -30,21 +30,40 @@ export default function HeroParticleBurst() {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frameId = 0;
     let previousFrameTime = 0;
+    let viewWidth = 0;
+    let viewHeight = 0;
 
     const resizeCanvas = () => {
       const bounds = hero.getBoundingClientRect();
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.round(bounds.width * pixelRatio));
-      canvas.height = Math.max(1, Math.round(bounds.height * pixelRatio));
+      if (bounds.width <= 0 || bounds.height <= 0) {
+        viewWidth = 0;
+        viewHeight = 0;
+        return;
+      }
+      viewWidth = bounds.width;
+      viewHeight = bounds.height;
+      const compact = viewWidth <= 768 || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+      const maxDpr = compact ? 1.5 : 2;
+      const pixelBudget = compact ? 1.2e6 : 2.6e6;
+      const pixelRatio = Math.min(
+        window.devicePixelRatio || 1,
+        maxDpr,
+        Math.sqrt(pixelBudget / (viewWidth * viewHeight))
+      );
+      canvas.width = Math.max(1, Math.round(viewWidth * pixelRatio));
+      canvas.height = Math.max(1, Math.round(viewHeight * pixelRatio));
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     };
 
     const drawFrame = (now: number) => {
       frameId = 0;
-      const bounds = hero.getBoundingClientRect();
+      if (document.hidden || viewWidth <= 0 || viewHeight <= 0) {
+        previousFrameTime = 0;
+        return;
+      }
       const delta = previousFrameTime ? Math.min((now - previousFrameTime) / 16.67, 2) : 1;
       previousFrameTime = now;
-      context.clearRect(0, 0, bounds.width, bounds.height);
+      context.clearRect(0, 0, viewWidth, viewHeight);
 
       for (let index = particles.length - 1; index >= 0; index -= 1) {
         const particle = particles[index];
@@ -73,8 +92,14 @@ export default function HeroParticleBurst() {
 
     const onPointerDown = (event: PointerEvent) => {
       const bounds = hero.getBoundingClientRect();
+      if (bounds.width <= 0 || bounds.height <= 0) return;
+      const originX = event.clientX - bounds.left;
+      const originY = event.clientY - bounds.top;
+      if (originX < 0 || originY < 0 || originX > bounds.width || originY > bounds.height) return;
+
       const angleOffset = Math.random() * Math.PI * 2;
       const motionScale = reducedMotion.matches ? 0.15 : 1;
+      const spreadScale = Math.min(1, Math.max(0.7, bounds.width / 480));
       const count = reducedMotion.matches ? 8 : PARTICLES_PER_BURST;
 
       if (particles.length > 240 - count) {
@@ -83,10 +108,10 @@ export default function HeroParticleBurst() {
 
       for (let index = 0; index < count; index += 1) {
         const angle = angleOffset + (index / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
-        const speed = (0.65 + Math.random() * 1.8) * BURST_SPREAD_SCALE * motionScale;
+        const speed = (0.65 + Math.random() * 1.8) * BURST_SPREAD_SCALE * spreadScale * motionScale;
         particles.push({
-          x: event.clientX - bounds.left,
-          y: event.clientY - bounds.top,
+          x: originX,
+          y: originY,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           radius: 1.5 + Math.random() * 1.5,
@@ -97,16 +122,30 @@ export default function HeroParticleBurst() {
         });
       }
 
-      if (!frameId) frameId = requestAnimationFrame(drawFrame);
+      if (!frameId && !document.hidden) frameId = requestAnimationFrame(drawFrame);
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (frameId) {
+          cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
+        previousFrameTime = 0;
+      } else if (particles.length && !frameId) {
+        frameId = requestAnimationFrame(drawFrame);
+      }
     };
 
     resizeCanvas();
     const resizeObserver = new ResizeObserver(resizeCanvas);
     resizeObserver.observe(hero);
     hero.addEventListener('pointerdown', onPointerDown, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       hero.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       resizeObserver.disconnect();
       if (frameId) cancelAnimationFrame(frameId);
       particles.length = 0;

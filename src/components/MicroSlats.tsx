@@ -690,10 +690,10 @@ const MicroSlats = ({
     };
 
     const buildFluid = () => {
-      if (!floatTargets) return;
-      const aspect = width / height;
-      const w = Math.max(8, Math.round(aspect >= 1 ? FLUID_SIZE * aspect : FLUID_SIZE));
-      const h = Math.max(8, Math.round(aspect >= 1 ? FLUID_SIZE : FLUID_SIZE / aspect));
+      if (!floatTargets || gl.isContextLost()) return;
+      const aspect = clamp(width / Math.max(1, height), 0.25, 4);
+      const w = clamp(Math.round(aspect >= 1 ? FLUID_SIZE * aspect : FLUID_SIZE), 8, 384);
+      const h = clamp(Math.round(aspect >= 1 ? FLUID_SIZE : FLUID_SIZE / aspect), 8, 384);
       if (fluid && fluid.width === w && fluid.height === h) return;
       disposeFluid();
       fluid = {
@@ -708,11 +708,23 @@ const MicroSlats = ({
       fluidTexel.value = [1 / w, 1 / h];
     };
 
+    let hasSize = false;
     let resizePending = false;
     const applyResize = () => {
-      width = Math.max(1, container.clientWidth);
-      height = Math.max(1, container.clientHeight);
-      renderer.dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / (width * height)));
+      if (gl.isContextLost()) return;
+      const rawWidth = container.clientWidth;
+      const rawHeight = container.clientHeight;
+      if (rawWidth <= 0 || rawHeight <= 0) {
+        hasSize = false;
+        return;
+      }
+      hasSize = true;
+      width = rawWidth;
+      height = rawHeight;
+      const compact = width <= 768 || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+      const maxDpr = compact ? 1.35 : 2;
+      const budget = compact ? 1.1e6 : PIXEL_BUDGET;
+      renderer.dpr = Math.min(window.devicePixelRatio || 1, maxDpr, Math.sqrt(budget / (width * height)));
       renderer.setSize(width, height);
       buildFluid();
     };
@@ -750,7 +762,7 @@ const MicroSlats = ({
     const splat = (pair: Pair, point: number[], value: number[], radius: number) => {
       const u = splatPass.program.uniforms;
       u.uTarget.value = pair.read.texture;
-      u.uAspect.value = width / height;
+      u.uAspect.value = clamp(width / Math.max(1, height), 0.25, 4);
       u.uPoint.value = point;
       u.uValue.value = value;
       u.uRadius.value = radius;
@@ -823,7 +835,7 @@ const MicroSlats = ({
         resizePending = false;
         applyResize();
       }
-      if (!alive) return;
+      if (!alive || !hasSize || !visible || document.hidden || gl.isContextLost()) return;
       const s = settingsRef.current;
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
@@ -836,8 +848,9 @@ const MicroSlats = ({
         introLinear < 0.5 ? 4 * introLinear * introLinear * introLinear : 1 - Math.pow(-2 * introLinear + 2, 3) / 2;
 
       if (fluid && splats.length) {
-        const radius = Math.pow(clamp(s.cursorSize, 4, 600) / height, 2) * 0.35;
-        const aspect = width / height;
+        const radiusBasis = Math.max(240, Math.min(height, width * 2.2));
+        const radius = Math.pow(clamp(s.cursorSize, 4, 600) / radiusBasis, 2) * 0.35;
+        const aspect = clamp(width / Math.max(1, height), 0.25, 4);
         for (const [u, v, du, dv, turn] of splats) {
           if (turn === null) {
             splat(fluid.velocity, [u, v], [du * SPLAT_FORCE, dv * SPLAT_FORCE, 0], radius);
@@ -911,17 +924,20 @@ const MicroSlats = ({
     };
 
     const start = () => {
-      if (raf || !visible || !alive) return;
+      if (raf || !visible || !alive || document.hidden || gl.isContextLost()) return;
       last = performance.now();
       raf = requestAnimationFrame(frame);
     };
 
     const locate = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        return { x: 0, y: 0, u: 0, v: 0, h: 1, inside: false };
+      }
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      const w = Math.max(1, rect.width);
-      const h = Math.max(1, rect.height);
+      const w = rect.width;
+      const h = rect.height;
       return { x, y, u: x / w, v: 1 - y / h, h, inside: x >= 0 && y >= 0 && x <= w && y <= h };
     };
 
@@ -956,6 +972,10 @@ const MicroSlats = ({
       queue(spot.u, spot.v, 0, 0, splashTurn);
     };
 
+    const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') pointer.tracked = false;
+    };
+
     const onPointerLeave = () => {
       pointer.tracked = false;
     };
@@ -965,20 +985,42 @@ const MicroSlats = ({
     };
 
     const onVisibility = () => {
-      if (!document.hidden) start();
+      if (document.hidden) {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      } else {
+        start();
+      }
+    };
+
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointercancel', onPointerLeave, { passive: true });
     window.addEventListener('pointerout', onPointerOut, { passive: true });
     window.addEventListener('blur', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
+    canvas.addEventListener('webglcontextlost', onContextLost);
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      start();
+      if (visible) start();
+      else if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
     });
     intersectionObserver.observe(container);
 
@@ -993,13 +1035,16 @@ const MicroSlats = ({
       intersectionObserver.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerLeave);
       window.removeEventListener('pointerout', onPointerOut);
       window.removeEventListener('blur', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       wakeRef.current = null;
       disposeFluid();
       dispose(fieldTarget);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
     };
   }, []);

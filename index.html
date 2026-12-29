@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>Sachin Portfolio</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +24,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 body {
   font-family: var(--font);
@@ -32,9 +32,11 @@ body {
   line-height: 1.6;
   background: var(--teal);
   color: var(--on-dark);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 a { color: inherit; }
+a, button, input, textarea { touch-action: manipulation; }
+.btn, .btn-touch, .btn-circle, .links a, .card { -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.02em; }
 :focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; border-radius: 6px; }
@@ -97,11 +99,20 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.02em; }
   flex-direction: column;
   justify-content: space-between;
   min-height: 100svh;
-  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
   padding-top: calc(env(safe-area-inset-top, 0px) + 20px);
   padding-bottom: 0;
   background: #FAFAF8;
-  isolation: isolate;
+}
+.scroll-reactive-thread {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
 }
 .hero-particle-canvas {
   position: absolute;
@@ -154,7 +165,7 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.02em; }
 .nav-rail {
   position: absolute;
   top: auto;
-  right: max(20px, clamp(20px, 3.8vw, 48px), env(safe-area-inset-right, 0px));
+  right: max(68px, clamp(68px, 4.8vw, 84px), calc(env(safe-area-inset-right, 0px) + 52px));
   bottom: clamp(24px, 5vh, 48px);
   display: flex;
   align-items: center;
@@ -171,6 +182,7 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.02em; }
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
   height: 100%;
   padding: 0 14px;
   text-decoration: none;
@@ -240,16 +252,63 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.02em; }
   position: relative;
   z-index: 3;
   flex: 1;
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  align-items: center;
+  gap: clamp(20px, 3.2vw, 56px);
   width: 100%;
   max-width: 1380px;
   margin-inline: auto;
-  padding-top: 50px;
+  padding-top: clamp(50px, 5.5dvh, 72px);
   padding-right: max(20px, clamp(20px, 3.8vw, 48px), env(safe-area-inset-right, 0px));
-  padding-bottom: 8px;
+  padding-bottom: clamp(20px, 3.5dvh, 42px);
   padding-left: max(20px, clamp(20px, 5vw, 56px), env(safe-area-inset-left, 0px));
   perspective: 1200px;
+}
+.hero-portrait {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  justify-self: center;
+  align-self: end;
+  display: grid;
+  place-items: end center;
+  width: min(100%, 560px, 58dvh);
+  aspect-ratio: 829 / 1027;
+  pointer-events: none;
+  user-select: none;
+  translate: 0 var(--hero-art-y, 0px) var(--hero-art-z, 0px);
+  scale: var(--hero-art-scale, 1);
+  transform-origin: center bottom;
+}
+.hero-portrait-glow {
+  position: absolute;
+  inset: 0% -12% 4%;
+  z-index: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 56% 52% at 50% 44%, rgba(185, 241, 47, 0.16) 0%, rgba(185, 241, 47, 0.06) 38%, rgba(242, 240, 233, 0.36) 64%, transparent 78%),
+    radial-gradient(ellipse 38% 36% at 62% 28%, rgba(185, 241, 47, 0.11) 0%, transparent 70%);
+  filter: blur(18px);
+  pointer-events: none;
+}
+.hero-portrait img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  -webkit-mask-image:
+    linear-gradient(to bottom, #000 0%, #000 74%, rgba(0, 0, 0, 0.64) 88%, transparent 99%),
+    linear-gradient(to right, #000 0%, #000 94%, rgba(0, 0, 0, 0.5) 98%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, #000 0%, #000 74%, rgba(0, 0, 0, 0.64) 88%, transparent 99%),
+    linear-gradient(to right, #000 0%, #000 94%, rgba(0, 0, 0, 0.5) 98%, transparent 100%);
+  mask-composite: intersect;
+  filter: drop-shadow(0 18px 28px rgba(11, 48, 72, 0.06));
 }
 .hero-copy {
   position: relative;
@@ -257,7 +316,8 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.02em; }
   display: grid;
   gap: 0;
   justify-items: start;
-  max-width: 610px;
+  min-width: 0;
+  max-width: min(610px, 100%);
   translate: 0 var(--hero-copy-y, 0px) var(--hero-copy-z, 0px);
   scale: var(--hero-copy-scale, 1);
 }
@@ -307,8 +367,8 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.02em; }
   position: relative;
   display: inline-block;
   font-style: normal;
-  color: var(--lime);
-  text-shadow: 0 2px 22px rgba(12, 34, 48, 0.22);
+  color: #A8EE24;
+  text-shadow: 0 1px 0 rgba(11, 48, 72, 0.04);
 }
 .hero-underline {
   position: absolute;
@@ -377,6 +437,7 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.02em; }
   flex-direction: column;
   align-items: center;
   gap: 5px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
   text-decoration: none;
   color: rgba(11, 48, 72, 0.64);
   font-size: 10.5px;
@@ -448,16 +509,17 @@ html.scroll-motion-ready [data-scroll-reveal] {
 }
 html.scroll-motion-ready [data-scroll-reveal].is-revealed {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: none;
   transition-delay: var(--reveal-delay, 0ms);
 }
 html.scroll-motion-ready [data-scroll-reveal].is-revealed {
   will-change: auto;
 }
 
+#projects > .wrap { position: relative; z-index: 3; }
 /* Projects */
 .proj-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.proj-stack { position: relative; display: grid; gap: clamp(56px, 8vw, 96px); padding-bottom: 72px; }
+.proj-stack { position: relative; display: grid; gap: clamp(56px, 8vw, 96px); padding-bottom: clamp(48px, 8vh, 96px); }
 .proj-slot {
   position: sticky;
   width: 100%;
@@ -472,6 +534,7 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 6;
   border-radius: inherit;
   background: rgba(7, 34, 53, var(--scroll-stack-dim, 0));
   pointer-events: none;
@@ -495,6 +558,8 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
   display: grid;
   justify-items: center;
   gap: 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   text-align: center;
   padding: 24px;
   transform: scale(.96);
@@ -516,14 +581,14 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
 .card {
   position: relative;
   display: flex; flex-direction: column; gap: 16px; min-width: 0;
-  padding: 28px; border-radius: 26px;
+  padding: clamp(20px, 3vw, 28px); border-radius: 26px;
   background: #fff; border: 1px solid var(--pearl-line);
   text-decoration: none;
   transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
 }
 .card:hover { transform: translateY(-5px); box-shadow: 0 18px 40px rgba(11, 48, 72, 0.14); border-color: var(--teal); }
-.card h3 { font-size: 1.5rem; font-weight: 800; }
-.card p { font-size: 15px; opacity: .82; }
+.card h3 { font-size: 1.5rem; font-weight: 800; overflow-wrap: break-word; }
+.card p { font-size: 15px; opacity: .82; overflow-wrap: break-word; }
 .card .meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .status {
   font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
@@ -532,16 +597,18 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
 .status.quiet { background: rgba(11, 48, 72, 0.08); color: var(--teal); }
 .kind { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .6; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
-.tags span { font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--pearl-line); background: rgba(11, 48, 72, 0.04); }
+.tags span { max-width: 100%; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--pearl-line); background: rgba(11, 48, 72, 0.04); }
 .go { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
 .go svg { width: 16px; height: 16px; transition: transform .2s ease; }
 .card:hover .go svg { transform: translateX(4px); }
 
 .card.feature {
   grid-column: 1 / -1;
-  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 32px 48px;
-  background: #fff; color: var(--teal); border-color: var(--pearl-line); padding: clamp(26px, 4vw, 44px);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px 48px;
+  background: #fff; color: var(--teal); border-color: var(--pearl-line); padding: clamp(22px, 4vw, 44px);
 }
+.card.feature:has(.facts) { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+.card.feature:not(:has(.facts)) .feature-copy p { max-width: 68ch; }
 .card.feature:hover { border-color: var(--teal); }
 .card.feature:focus-visible { outline-color: var(--teal); }
 .card.feature h3 { font-size: clamp(2rem, 3.6vw, 2.8rem); }
@@ -609,7 +676,16 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
 @keyframes stack-grid-sweep {
   to { transform: translateY(460%); }
 }
-#about-skill-fall-root { position: relative; height: 360px; margin-top: clamp(28px, 4vw, 48px); overflow: hidden; pointer-events: auto; margin-bottom: calc(-1 * clamp(64px, 9vw, 110px)); }
+#about-skill-fall-root {
+  position: relative;
+  z-index: 3;
+  flex: 1 1 auto;
+  width: 100%;
+  height: clamp(560px, 76vh, 680px);
+  margin: 0;
+  overflow: hidden;
+  pointer-events: auto;
+}
 .falling-text-root {
   position: relative;
   display: flex;
@@ -631,11 +707,11 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
   align-content: flex-start;
   align-items: center;
   justify-content: space-around;
-  gap: 22px 28px;
+  gap: clamp(10px, 1.3vw, 16px) clamp(10px, 1.3vw, 18px);
   width: 100%;
   height: 100%;
   max-width: none;
-  padding: 20px;
+  padding: 14px 16px;
   line-height: 1;
   text-wrap: initial;
 }
@@ -692,8 +768,10 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
   user-select: none;
 }
 .stack-skill-monogram--tip {
-  cursor: default;
+  cursor: pointer;
   outline: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .stack-skill-monogram--tip:focus-visible {
   outline: 2px solid var(--lime);
@@ -711,6 +789,7 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
   flex-direction: column;
   gap: 0;
   width: 220px;
+  max-width: calc(100vw - 16px);
   padding: 0;
   border-radius: 8px;
   background: rgba(7, 34, 53, 0.98);
@@ -773,14 +852,103 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
 .noise-stack .stack-note { position: relative; z-index: 3; }
 .noise-stack .stack-grid { padding: 22px; }
 .noise-stack .stack-note { margin: 0 22px 22px; }
-#stack { isolation: isolate; overflow: hidden; }
+#stack { overflow: hidden; padding-bottom: 0; }
 #stack > #laser-flow-root {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
 }
-#stack > .wrap { position: relative; z-index: 1; }
+#stack > .stack-split {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  width: 100%;
+}
+.stack-left {
+  width: 100%;
+  max-width: 600px;
+  justify-self: end;
+  align-self: start;
+  min-width: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: clamp(32px, 3.8vw, 56px);
+  padding-bottom: clamp(48px, 7vw, 84px);
+}
+.stack-left .sec-head {
+  margin-bottom: 0;
+}
+.stack-cloud {
+  margin-top: clamp(22px, 2.6vw, 30px);
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.stack-cloud-group {
+  display: grid;
+  gap: 7px;
+  justify-items: start;
+  min-width: 0;
+}
+.stack-cloud-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(11, 48, 72, 0.64);
+}
+.stack-cloud-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+}
+.stack-cloud-list li {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  color: var(--teal-deep);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.64), rgba(242, 240, 233, 0.36));
+  border: 1px solid rgba(11, 48, 72, 0.13);
+  box-shadow:
+    0 2px 10px rgba(7, 34, 53, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px) saturate(1.25);
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .stack-cloud-list li:hover {
+    transform: translateY(-1.5px);
+    border-color: rgba(37, 99, 235, 0.32);
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.82), rgba(242, 240, 233, 0.54));
+    box-shadow:
+      0 6px 16px rgba(11, 48, 72, 0.10),
+      0 0 0 1px rgba(37, 99, 235, 0.10),
+      inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  }
+}
+.stack-right {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-left: clamp(20px, 2.4vw, 38px);
+  padding-right: max(68px, clamp(68px, 4.8vw, 84px), calc(env(safe-area-inset-right, 0px) + 52px));
+}
 #stack.band-deep {
   background: #FAFAFA;
   color: var(--teal);
@@ -788,22 +956,22 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
 
 /* About */
 .about-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px clamp(32px, 6vw, 80px); align-items: start; perspective: 1200px; transform-style: preserve-3d; }
-.about-grid > * { translate: 0 var(--about-y, 0px) var(--about-z, 0px); rotate: x var(--about-rotate, 0deg); }
-#about { isolation: isolate; overflow: hidden; }
+.about-grid > * { min-width: 0; translate: 0 var(--about-y, 0px) var(--about-z, 0px); rotate: x var(--about-rotate, 0deg); }
+#about { overflow: hidden; }
 #about-microslats-root { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 #about-microslats-root .about-microslats { opacity: .2; }
-#about > .wrap { position: relative; z-index: 1; }
+#about > .wrap { position: relative; z-index: 3; }
 .about-grid h2 { font-size: clamp(2rem, 4.2vw, 3.1rem); font-weight: 800; margin-top: 18px; }
 .about-grid p + p { margin-top: 16px; }
 .about-copy { display: grid; gap: 16px; }
-.about-copy p { opacity: .84; max-width: 54ch; }
+.about-copy p { opacity: .84; max-width: 54ch; overflow-wrap: break-word; }
 .dl { margin: 0; display: grid; border-top: 1px solid var(--pearl-line); }
 .dl div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--pearl-line); }
 .dl dt { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; padding-top: 3px; }
-.dl dd { margin: 0; font-weight: 600; }
+.dl dd { margin: 0; font-weight: 600; overflow-wrap: break-word; }
 
 /* Contact */
-.band-lime#contact { position: relative; isolation: isolate; overflow: hidden; }
+.band-lime#contact { position: relative; overflow: hidden; }
 .contact-effect-root {
   position: absolute;
   inset: 0;
@@ -814,12 +982,12 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
 }
 .grid-distortion-root { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
 .grid-distortion-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.wrap.contact { position: relative; z-index: 1; }
+.wrap.contact { position: relative; z-index: 3; }
 .contact {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, .82fr);
   align-items: center;
-  gap: clamp(36px, 7vw, 96px);
+  gap: clamp(28px, 5vw, 88px);
   perspective: 1100px;
   transform-style: preserve-3d;
 }
@@ -838,8 +1006,8 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
   letter-spacing: .12em;
   text-transform: uppercase;
 }
-.contact h2 { font-size: clamp(2.2rem, 5.4vw, 4.2rem); font-weight: 800; max-width: 15ch; }
-.contact p { max-width: 50ch; font-weight: 500; opacity: .85; }
+.contact h2 { font-size: clamp(2.2rem, 5.4vw, 4.2rem); font-weight: 800; max-width: 15ch; overflow-wrap: break-word; }
+.contact p { max-width: 50ch; font-weight: 500; opacity: .85; overflow-wrap: break-word; }
 .contact-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
 .contact-links .btn { justify-content: center; }
 .contact-message {
@@ -893,10 +1061,123 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
   letter-spacing: .06em;
 }
 
-footer { background: var(--teal-deep); padding-block: 26px; }
-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--on-dark-soft); }
+footer { position: relative; overflow: hidden; background: var(--teal-deep); padding: 26px 0 calc(26px + env(safe-area-inset-bottom, 0px)); }
+footer .wrap { position: relative; z-index: 3; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--on-dark-soft); }
+
+/* Section Boundary Colour-Diffusion Transitions */
+.hero::after,
+#projects::before,
+#projects::after,
+#stack::before,
+#stack::after,
+#about::before,
+#about::after,
+#contact::before,
+#contact::after,
+footer::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* 1. Hero (#FAFAF8) -> Projects (#F2F0E9) via #F6F5F0 */
+.hero::after {
+  bottom: 0;
+  height: clamp(88px, 12vh, 140px);
+  background: linear-gradient(180deg, transparent 0%, rgba(246, 245, 241, 0.55) 55%, #F6F5F0 100%);
+}
+#projects::before {
+  top: 0;
+  height: clamp(88px, 12vh, 140px);
+  background: linear-gradient(180deg, #F6F5F0 0%, rgba(246, 245, 241, 0.52) 48%, transparent 100%);
+}
+
+/* 2. Projects (#F2F0E9) -> Stack (#FAFAFA + LaserFlow) via #F6F6F3 */
+#projects::after {
+  bottom: 0;
+  height: clamp(96px, 13vh, 160px);
+  background: linear-gradient(180deg, transparent 0%, rgba(245, 244, 239, 0.50) 42%, rgba(247, 247, 244, 0.85) 78%, #F6F6F3 100%);
+}
+#stack::before {
+  top: 0;
+  height: clamp(104px, 14vh, 168px);
+  background: linear-gradient(180deg, #F6F6F3 0%, rgba(247, 248, 247, 0.72) 38%, rgba(249, 250, 251, 0.30) 72%, transparent 100%);
+}
+
+/* 3. Stack (#FAFAFA + LaserFlow) -> About (#F2F0E9 + MicroSlats) via #F4F3EE */
+#stack::after {
+  bottom: 0;
+  height: clamp(56px, 7.5vh, 92px);
+  background: linear-gradient(180deg, transparent 0%, rgba(244, 244, 241, 0.34) 36%, rgba(243, 242, 237, 0.78) 74%, #F4F3EE 100%);
+}
+#about::before {
+  top: 0;
+  height: clamp(88px, 12vh, 144px);
+  background: linear-gradient(180deg, #F4F3EE 0%, rgba(244, 243, 238, 0.68) 40%, rgba(242, 240, 233, 0.25) 74%, transparent 100%);
+}
+
+/* 4. About (#F2F0E9 + MicroSlats) -> Contact (#B9F12F + GridDistortion) via #D4F37B */
+#about::after {
+  bottom: 0;
+  height: clamp(112px, 15vw, 190px);
+  background: linear-gradient(180deg, transparent 0%, rgba(238, 242, 211, 0.35) 36%, rgba(223, 243, 158, 0.74) 72%, #D4F37B 100%);
+}
+#contact::before {
+  top: 0;
+  height: clamp(112px, 15vw, 190px);
+  background: linear-gradient(180deg, #D4F37B 0%, rgba(204, 242, 102, 0.74) 34%, rgba(191, 241, 66, 0.34) 70%, transparent 100%);
+}
+
+/* 5. Contact (#B9F12F + GridDistortion) -> Footer (#072235) via #163E42 */
+#contact::after {
+  bottom: 0;
+  height: clamp(44px, 6vw, 76px);
+  background: linear-gradient(180deg, transparent 0%, rgba(112, 168, 48, 0.26) 35%, rgba(42, 92, 58, 0.66) 72%, #163E42 100%);
+}
+footer::before {
+  top: 0;
+  height: clamp(24px, 3.5vw, 40px);
+  background: linear-gradient(180deg, #163E42 0%, #072235 100%);
+}
 
 /* Responsive */
+@media (min-width: 901px) and (min-height: 760px) {
+  .hero-stage {
+    align-items: center;
+    padding-top: clamp(56px, 6dvh, 80px);
+    padding-bottom: clamp(28px, 4.5dvh, 52px);
+  }
+}
+@media (min-width: 901px) and (max-width: 1320px) {
+  .wrap {
+    padding-right: max(16px, env(safe-area-inset-right, 0px), calc(68px - max(0px, 50vw - 610px)), calc(env(safe-area-inset-right, 0px) + 52px - max(0px, 50vw - 610px)));
+  }
+  .stack-right {
+    padding-right: max(68px, calc(env(safe-area-inset-right, 0px) + 52px));
+  }
+  .hero-stage {
+    padding-right: max(68px, calc(env(safe-area-inset-right, 0px) + 52px));
+  }
+  .nav-rail {
+    right: max(68px, calc(env(safe-area-inset-right, 0px) + 52px));
+  }
+}
+@media (max-width: 1180px) and (min-width: 901px) {
+  .stack-skill-fall .falling-text-copy { gap: 10px; padding: 14px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 1) { --logo-size: 40px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 2) { --logo-size: 34px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 3) { --logo-size: 38px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 4) { --logo-size: 32px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n)     { --logo-size: 36px; }
+}
+@media (max-width: 960px) {
+  .proj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card.feature, .card.feature:has(.facts) { grid-template-columns: minmax(0, 1fr); }
+  .stack-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-grid { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 900px) {
   .dots { display: none; }
   .hero > .hero-chrome {
@@ -925,6 +1206,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     height: 40px;
     padding: 0;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
   .links a { height: 100%; padding: 0 14px; }
@@ -948,61 +1230,208 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .links a.is-active::after { transform: scaleX(1); }
   .links::-webkit-scrollbar { display: none; }
   .hero-stage {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(190px, 240px);
-    align-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     gap: 20px;
-    padding: 26px clamp(24px, 5vw, 48px) 48px;
+    padding: 20px max(20px, clamp(20px, 3.8vw, 48px), env(safe-area-inset-right, 0px)) 14px max(20px, clamp(20px, 5vw, 56px), env(safe-area-inset-left, 0px));
   }
-  .hero-copy { max-width: 520px; }
-  .hero h1 { font-size: clamp(3rem, 6vw, 4.6rem); }
-}
-@media (max-width: 960px) {
-  .proj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .card.feature { grid-template-columns: minmax(0, 1fr); }
-  .stack-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .about-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero-portrait {
+    align-self: center;
+    width: min(64vw, 355px, 41dvh);
+  }
+  .hero-copy { max-width: min(520px, 100%); }
+  .hero h1 { font-size: clamp(2.8rem, 6.2vw, 4.4rem); }
+  #stack > .stack-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .stack-left {
+    max-width: 100%;
+    justify-self: stretch;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-bottom: 0;
+  }
+  .stack-right {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  #about-skill-fall-root {
+    height: 420px;
+  }
+  .stack-skill-fall .falling-text-copy { gap: 10px 12px; padding: 12px 14px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 1) { --logo-size: 38px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 2) { --logo-size: 33px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 3) { --logo-size: 36px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 4) { --logo-size: 32px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n)     { --logo-size: 35px; }
 }
 @media (max-width: 820px) {
-  .proj-stack { display: grid; gap: 20px; padding-bottom: 0; }
-  .proj-slot { position: relative; top: auto !important; transform: none !important; z-index: auto !important; filter: none !important; }
-  .proj-slot .card { --scroll-stack-dim: 0 !important; }
   .contact { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
   .hero { padding-top: calc(env(safe-area-inset-top, 0px) + 14px); }
-  .hero > .hero-chrome { padding-left: 14px; padding-right: 14px; }
-  .hero-stage { display: flex; align-items: flex-start; padding: 18px 14px 210px; }
+  .hero > .hero-chrome {
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+  }
+  .hero-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 12px max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px));
+  }
+  .hero-portrait {
+    align-self: center;
+    width: min(68vw, 255px, 32dvh);
+  }
   .hero-copy { max-width: 100%; }
   .brand { gap: 7px; }
   .brand svg { width: 24px; height: 24px; }
   .brand span { font-size: 13px; }
-  .btn-touch { height: 30px; padding: 0 11px; font-size: 11px; gap: 5px; }
+  .btn-touch { height: 32px; padding: 0 12px; font-size: 11.5px; gap: 5px; }
   .links { height: 34px; }
   .links a { padding: 0 9px; font-size: 11.5px; }
   .links a::after { left: 7px; right: 7px; }
-  .hero h1 { max-width: 10ch; font-size: clamp(2.8rem, 12vw, 4rem); }
-  .hero-copy p { font-size: 14px; max-width: 34ch; }
+  .hero h1 { max-width: 10.5ch; font-size: clamp(2.25rem, 10.8vw, 3.8rem); }
+  .hero-copy p { margin-top: 12px; font-size: 13.5px; line-height: 1.55; max-width: 34ch; }
+  .actions { margin-top: 16px; gap: 12px 16px; }
+  .hero-action-stack { gap: 10px; }
   .proj-grid, .stack-grid { grid-template-columns: minmax(0, 1fr); }
   .facts { grid-template-columns: minmax(0, 1fr); }
   .dl div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .form-row { grid-template-columns: minmax(0, 1fr); }
   .contact-links { width: 100%; }
-  .contact-links .btn { flex: 1 1 140px; }
+  .contact-links .btn { flex: 1 1 120px; }
+  .stack-cloud { margin-top: 18px; gap: 12px; }
+  .stack-cloud-group { gap: 6px; }
+  .stack-cloud-list { gap: 6px; }
+  .stack-cloud-list li { padding: 5px 11px; font-size: 12px; }
   .noise-stack .stack-grid { padding: 14px; }
-  #about-skill-fall-root { height: 320px; margin-bottom: calc(-1 * clamp(64px, 9vw, 110px)); pointer-events: auto; }
-  .stack-skill-fall .falling-text-copy { gap: 18px 20px; padding: 14px; }
-  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 1) { --logo-size: 38px; }
-  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 2) { --logo-size: 32px; }
-  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 3) { --logo-size: 36px; }
+  #about-skill-fall-root { height: 440px; margin: 0; pointer-events: auto; }
+  .stack-skill-fall .falling-text-copy { gap: 10px; padding: 12px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 1) { --logo-size: 36px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 2) { --logo-size: 31px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 3) { --logo-size: 35px; }
   .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 4) { --logo-size: 30px; }
   .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n)     { --logo-size: 34px; }
   .stack-skill-monogram { font-size: 8px; }
 }
+@media (max-width: 480px) {
+  .stack-right {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  #about-skill-fall-root { height: 480px; }
+  .stack-skill-fall .falling-text-copy { gap: 8px 7px; padding: 10px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo { padding: calc(var(--logo-size) * 0.13); }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 1) { --logo-size: 34px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 2) { --logo-size: 30px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 3) { --logo-size: 33px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n + 4) { --logo-size: 29px; }
+  .stack-skill-fall .falling-text-piece.is-skill-logo:nth-child(5n)     { --logo-size: 32px; }
+  .contact-form .btn { width: 100%; justify-content: center; }
+}
+@media (max-width: 400px) and (max-height: 600px) {
+  .hero { padding-top: calc(env(safe-area-inset-top, 0px) + 10px); }
+  .hero-stage { padding-top: 8px; padding-bottom: 10px; }
+  .hero h1 { font-size: clamp(2.05rem, 10vw, 2.5rem); }
+  .hero-copy p { margin-top: 10px; line-height: 1.48; }
+  .actions { margin-top: 12px; gap: 10px 14px; }
+  .hero-scroll { gap: 3px; }
+  .hero-scroll-line { height: 12px; }
+}
+@media (max-width: 600px), (max-height: 520px) {
+  .proj-stack { display: grid; gap: 20px; padding-bottom: 0; }
+  .proj-slot { position: relative; top: auto !important; transform: none !important; z-index: auto !important; filter: none !important; }
+  .proj-slot .card { --scroll-stack-dim: 0 !important; }
+}
+@media (max-height: 700px) {
+  .band { padding-block: clamp(44px, 7svh, 72px); }
+  .sec-head { margin-bottom: clamp(24px, 4svh, 40px); gap: 12px; }
+  .proj-stack { gap: clamp(32px, 5svh, 56px); padding-bottom: clamp(32px, 5vh, 56px); }
+  .card { padding: clamp(18px, 2.6svh, 24px); gap: 12px; }
+  .card.feature { padding: clamp(20px, 2.8svh, 30px); gap: 16px; }
+  .feature-copy { gap: 12px; }
+  .card.feature h3 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+  .card p { font-size: 14px; line-height: 1.5; }
+  .tags { gap: 6px; padding-top: 2px; }
+  .tags span { font-size: 11.5px; padding: 4px 10px; }
+  .stack-cloud { margin-top: 16px; gap: 10px; }
+  .stack-cloud-group { gap: 5px; }
+  .stack-cloud-list { gap: 6px; }
+  .stack-cloud-list li { padding: 5px 11px; font-size: 12px; }
+  #stack::after { height: clamp(38px, 5.5svh, 64px); }
+  #contact::after { height: clamp(28px, 4.5svh, 46px); }
+}
+@media (min-width: 901px) and (max-height: 700px) {
+  .stack-left { padding-bottom: clamp(32px, 5svh, 52px); }
+}
+@media (min-width: 901px) and (max-height: 680px) {
+  .hero-stage { padding-top: 40px; padding-bottom: 18px; }
+  .hero-portrait { width: min(100%, 420px, 58dvh); }
+  .hero h1 { font-size: clamp(2.4rem, min(5.2vw, 7.6svh), 3.9rem); }
+  .hero-copy p { margin-top: 12px; font-size: 14.5px; line-height: 1.5; }
+  .actions { margin-top: 14px; align-items: center; gap: 12px 18px; }
+  .hero-action-stack { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .hero-scroll-line { height: 14px; }
+}
+@media (min-width: 901px) and (max-height: 540px) {
+  .nav-rail { top: calc(env(safe-area-inset-top, 0px) + 14px); bottom: auto; }
+  .hero-stage { padding-top: 42px; }
+  .hero h1 { max-width: 15ch; font-size: clamp(2rem, min(4.5vw, 7.6svh), 3.2rem); }
+}
+@media (max-width: 900px) and (max-height: 540px) {
+  .hero { padding-top: calc(env(safe-area-inset-top, 0px) + 10px); }
+  .hero-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    align-items: center;
+    gap: 16px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .hero-portrait {
+    align-self: end;
+    width: min(100%, 240px, 52dvh);
+  }
+  .hero-copy { max-width: min(620px, 100%); }
+  .hero h1 { max-width: 18ch; font-size: clamp(1.9rem, min(5.5vw, 8.2svh), 2.9rem); line-height: 1.02; }
+  .hero-copy p { margin-top: 8px; font-size: 13.5px; line-height: 1.45; max-width: 54ch; }
+  .actions { margin-top: 12px; gap: 10px 14px; align-items: center; }
+  .hero-action-stack { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .hero-scroll { gap: 2px; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); }
+  .hero-scroll-line { height: 10px; }
+}
+@media (max-width: 900px) and (min-width: 540px) and (max-height: 540px) {
+  .nav { grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+  .links { grid-column: 2; grid-row: 1; justify-self: end; }
+}
+@media (max-height: 440px) {
+  .dots { display: none; }
+}
+@media (max-height: 360px) {
+  .hero-scroll { display: none; }
+}
+@media (pointer: coarse) {
+  .links { height: auto; min-height: 44px; }
+  .links a { min-height: 44px; }
+  .btn, .btn-touch, .btn-circle { min-height: 44px; }
+  .btn-touch { height: auto; }
+  .hero .btn-circle .ring { width: 40px; height: 40px; }
+  .hero-scroll { min-height: 44px; padding-inline: 16px; justify-content: center; }
+}
+@media (hover: none) {
+  .btn:hover, .btn-touch:hover, .card:hover, .btn-circle:hover .ring { transform: none; box-shadow: none; }
+  .btn:hover svg, .btn-touch:hover svg, .card:hover .go svg { transform: none; }
+  .btn:active { transform: scale(0.98); }
+}
 @media (prefers-reduced-motion: reduce) {
   .hero-scroll-wheel { animation: none; }
   .stack-grid-scan::after { animation: none; }
-  .btn, .card, .btn:hover { transition: none; transform: none; }
+  .btn, .card, .btn:hover, .stack-cloud-list li, .stack-cloud-list li:hover { transition: none; transform: none; }
   [data-scroll-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
 </style>
@@ -1062,6 +1491,17 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         </a>
       </div>
     </div>
+    <figure class="hero-portrait art">
+      <div class="hero-portrait-glow" aria-hidden="true"></div>
+      <img
+        src="/sachin-portrait.png"
+        alt="Illustrated portrait of Sachin Vishwakarma"
+        width="829"
+        height="1027"
+        fetchpriority="high"
+        decoding="async"
+      />
+    </figure>
   </div>
 
   <a class="hero-scroll" href="#projects" aria-label="Scroll to explore projects">
@@ -1134,104 +1574,146 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
 <section class="band band-deep" id="stack">
   <div id="laser-flow-root" aria-hidden="true"></div>
-  <div class="wrap">
-    <div class="sec-head">
-      <span></span>
-      <h2>What I reach for, and why.</h2>
-      <p>I believe the right tools make a good idea easier to bring to life. I choose technologies that help me build efficiently, solve problems clearly, and create reliable experiences.</p>
-    </div>
+  <div class="stack-split">
+    <div class="stack-left">
+      <div class="sec-head">
+        <span></span>
+        <h2>What I reach for, and why.</h2>
+        <p>I believe the right tools make a good idea easier to bring to life. I choose technologies that help me build efficiently, solve problems clearly, and create reliable experiences.</p>
+      </div>
 
-    <div class="noise-stack">
-      <div id="stack-grainient-root" aria-hidden="true"></div>
-      <div class="stack-grid-scan" aria-hidden="true"></div>
-      <canvas class="noise-canvas" aria-hidden="true"></canvas>
-      <div id="stack-skill-fallback" role="region" aria-label="Technology skills">
-          <noscript>
-            <h3>Skills</h3>
+      <div class="stack-cloud" role="region" aria-label="Core technical stack">
+        <div class="stack-cloud-group">
+          <span class="stack-cloud-label">Programming &amp; Backend</span>
+          <ul class="stack-cloud-list">
+            <li>Python</li>
+            <li>Asyncio</li>
+            <li>FastAPI</li>
+            <li>Flask</li>
+            <li>SQL</li>
+            <li>MongoDB</li>
+          </ul>
+        </div>
+        <div class="stack-cloud-group">
+          <span class="stack-cloud-label">AI &amp; Machine Learning</span>
+          <ul class="stack-cloud-list">
+            <li>Machine Learning Libraries</li>
+            <li>LangChain</li>
+            <li>LangGraph</li>
+            <li>RAG Evaluation</li>
+            <li>Model Evaluation</li>
+          </ul>
+        </div>
+        <div class="stack-cloud-group">
+          <span class="stack-cloud-label">AI Architectures &amp; Development</span>
+          <ul class="stack-cloud-list">
+            <li>SDKs</li>
+            <li>STT &amp; TTS Architectures</li>
+          </ul>
+        </div>
+        <div class="stack-cloud-group">
+          <span class="stack-cloud-label">Cloud &amp; Infrastructure</span>
+          <ul class="stack-cloud-list">
+            <li>Azure</li>
+            <li>AWS</li>
+          </ul>
+        </div>
+      </div>
 
-            <!-- Programming & Data -->
-            <a href="https://www.google.com/search?q=Python" target="_blank" rel="noopener noreferrer"><span>Python</span></a>
-            <a href="https://www.google.com/search?q=SQL" target="_blank" rel="noopener noreferrer"><span>SQL</span></a>
-            <a href="https://www.google.com/search?q=NumPy" target="_blank" rel="noopener noreferrer"><span>NumPy</span></a>
-            <a href="https://www.google.com/search?q=Pandas" target="_blank" rel="noopener noreferrer"><span>Pandas</span></a>
-            <a href="https://www.google.com/search?q=Data+Visualization" target="_blank" rel="noopener noreferrer"><span>Data Visualization</span></a>
-            <a href="https://www.google.com/search?q=Statistics+for+Machine+Learning" target="_blank" rel="noopener noreferrer"><span>Statistics</span></a>
+      <div class="noise-stack">
+        <div id="stack-grainient-root" aria-hidden="true"></div>
+        <div class="stack-grid-scan" aria-hidden="true"></div>
+        <canvas class="noise-canvas" aria-hidden="true"></canvas>
+        <div id="stack-skill-fallback" role="region" aria-label="Technology skills">
+            <noscript>
+              <h3>Skills</h3>
 
-            <!-- Machine Learning & Deep Learning -->
-            <a href="https://www.google.com/search?q=Machine+Learning" target="_blank" rel="noopener noreferrer"><span>Machine Learning</span></a>
-            <a href="https://www.google.com/search?q=Deep+Learning" target="_blank" rel="noopener noreferrer"><span>Deep Learning</span></a>
-            <a href="https://www.google.com/search?q=Supervised+Learning" target="_blank" rel="noopener noreferrer"><span>Supervised Learning</span></a>
-            <a href="https://www.google.com/search?q=Unsupervised+Learning" target="_blank" rel="noopener noreferrer"><span>Unsupervised Learning</span></a>
-            <a href="https://www.google.com/search?q=Anomaly+Detection" target="_blank" rel="noopener noreferrer"><span>Anomaly Detection</span></a>
-            <a href="https://www.google.com/search?q=Feature+Engineering" target="_blank" rel="noopener noreferrer"><span>Feature Engineering</span></a>
-            <a href="https://www.google.com/search?q=Model+Evaluation" target="_blank" rel="noopener noreferrer"><span>Model Evaluation</span></a>
-            <a href="https://www.google.com/search?q=PyTorch" target="_blank" rel="noopener noreferrer"><span>PyTorch</span></a>
-            <a href="https://www.google.com/search?q=TensorFlow" target="_blank" rel="noopener noreferrer"><span>TensorFlow</span></a>
-            <a href="https://www.google.com/search?q=Scikit+Learn" target="_blank" rel="noopener noreferrer"><span>Scikit-learn</span></a>
+              <!-- Programming & Data -->
+              <a href="https://www.google.com/search?q=Python" target="_blank" rel="noopener noreferrer"><span>Python</span></a>
+              <a href="https://www.google.com/search?q=SQL" target="_blank" rel="noopener noreferrer"><span>SQL</span></a>
+              <a href="https://www.google.com/search?q=NumPy" target="_blank" rel="noopener noreferrer"><span>NumPy</span></a>
+              <a href="https://www.google.com/search?q=Pandas" target="_blank" rel="noopener noreferrer"><span>Pandas</span></a>
+              <a href="https://www.google.com/search?q=Data+Visualization" target="_blank" rel="noopener noreferrer"><span>Data Visualization</span></a>
+              <a href="https://www.google.com/search?q=Statistics+for+Machine+Learning" target="_blank" rel="noopener noreferrer"><span>Statistics</span></a>
 
-            <!-- NLP & Language Models -->
-            <a href="https://www.google.com/search?q=Natural+Language+Processing" target="_blank" rel="noopener noreferrer"><span>NLP</span></a>
-            <a href="https://www.google.com/search?q=Tokenization+in+NLP" target="_blank" rel="noopener noreferrer"><span>Tokenization</span></a>
-            <a href="https://www.google.com/search?q=Word+Embeddings" target="_blank" rel="noopener noreferrer"><span>Word Embeddings</span></a>
-            <a href="https://www.google.com/search?q=Transformer+Architecture" target="_blank" rel="noopener noreferrer"><span>Transformer Architecture</span></a>
-            <a href="https://www.google.com/search?q=Encoder+Decoder+Models" target="_blank" rel="noopener noreferrer"><span>Encoder-Decoder Models</span></a>
-            <a href="https://www.google.com/search?q=Hugging+Face+Transformers" target="_blank" rel="noopener noreferrer"><span>Hugging Face Transformers</span></a>
+              <!-- Machine Learning & Deep Learning -->
+              <a href="https://www.google.com/search?q=Machine+Learning" target="_blank" rel="noopener noreferrer"><span>Machine Learning</span></a>
+              <a href="https://www.google.com/search?q=Deep+Learning" target="_blank" rel="noopener noreferrer"><span>Deep Learning</span></a>
+              <a href="https://www.google.com/search?q=Supervised+Learning" target="_blank" rel="noopener noreferrer"><span>Supervised Learning</span></a>
+              <a href="https://www.google.com/search?q=Unsupervised+Learning" target="_blank" rel="noopener noreferrer"><span>Unsupervised Learning</span></a>
+              <a href="https://www.google.com/search?q=Anomaly+Detection" target="_blank" rel="noopener noreferrer"><span>Anomaly Detection</span></a>
+              <a href="https://www.google.com/search?q=Feature+Engineering" target="_blank" rel="noopener noreferrer"><span>Feature Engineering</span></a>
+              <a href="https://www.google.com/search?q=Model+Evaluation" target="_blank" rel="noopener noreferrer"><span>Model Evaluation</span></a>
+              <a href="https://www.google.com/search?q=PyTorch" target="_blank" rel="noopener noreferrer"><span>PyTorch</span></a>
+              <a href="https://www.google.com/search?q=TensorFlow" target="_blank" rel="noopener noreferrer"><span>TensorFlow</span></a>
+              <a href="https://www.google.com/search?q=Scikit+Learn" target="_blank" rel="noopener noreferrer"><span>Scikit-learn</span></a>
 
-            <!-- Generative AI & LLMs -->
-            <a href="https://www.google.com/search?q=Generative+AI" target="_blank" rel="noopener noreferrer"><span>Generative AI</span></a>
-            <a href="https://www.google.com/search?q=Large+Language+Models" target="_blank" rel="noopener noreferrer"><span>LLMs</span></a>
-            <a href="https://www.google.com/search?q=Prompt+Engineering" target="_blank" rel="noopener noreferrer"><span>Prompt Engineering</span></a>
-            <a href="https://www.google.com/search?q=Context+Engineering" target="_blank" rel="noopener noreferrer"><span>Context Engineering</span></a>
-            <a href="https://www.google.com/search?q=LLM+Fine+Tuning" target="_blank" rel="noopener noreferrer"><span>LLM Fine-Tuning</span></a>
-            <a href="https://www.google.com/search?q=Retrieval+Augmented+Generation" target="_blank" rel="noopener noreferrer"><span>RAG</span></a>
-            <a href="https://www.google.com/search?q=Vector+Databases" target="_blank" rel="noopener noreferrer"><span>Vector Databases</span></a>
-            <a href="https://www.google.com/search?q=Semantic+Search" target="_blank" rel="noopener noreferrer"><span>Semantic Search</span></a>
-            <a href="https://www.google.com/search?q=LLM+Evaluation" target="_blank" rel="noopener noreferrer"><span>LLM Evaluation</span></a>
-            <a href="https://www.google.com/search?q=LLM+Inference" target="_blank" rel="noopener noreferrer"><span>LLM Inference</span></a>
-            <a href="https://www.google.com/search?q=Structured+LLM+Outputs" target="_blank" rel="noopener noreferrer"><span>Structured Outputs</span></a>
+              <!-- NLP & Language Models -->
+              <a href="https://www.google.com/search?q=Natural+Language+Processing" target="_blank" rel="noopener noreferrer"><span>NLP</span></a>
+              <a href="https://www.google.com/search?q=Tokenization+in+NLP" target="_blank" rel="noopener noreferrer"><span>Tokenization</span></a>
+              <a href="https://www.google.com/search?q=Word+Embeddings" target="_blank" rel="noopener noreferrer"><span>Word Embeddings</span></a>
+              <a href="https://www.google.com/search?q=Transformer+Architecture" target="_blank" rel="noopener noreferrer"><span>Transformer Architecture</span></a>
+              <a href="https://www.google.com/search?q=Encoder+Decoder+Models" target="_blank" rel="noopener noreferrer"><span>Encoder-Decoder Models</span></a>
+              <a href="https://www.google.com/search?q=Hugging+Face+Transformers" target="_blank" rel="noopener noreferrer"><span>Hugging Face Transformers</span></a>
 
-            <!-- GenAI Frameworks -->
-            <a href="https://www.google.com/search?q=LangChain" target="_blank" rel="noopener noreferrer"><span>LangChain</span></a>
-            <a href="https://www.google.com/search?q=LangGraph" target="_blank" rel="noopener noreferrer"><span>LangGraph</span></a>
-            <a href="https://www.google.com/search?q=LlamaIndex" target="_blank" rel="noopener noreferrer"><span>LlamaIndex</span></a>
-            <a href="https://www.google.com/search?q=Ollama" target="_blank" rel="noopener noreferrer"><span>Ollama</span></a>
-            <a href="https://www.google.com/search?q=Hugging+Face" target="_blank" rel="noopener noreferrer"><span>Hugging Face</span></a>
+              <!-- Generative AI & LLMs -->
+              <a href="https://www.google.com/search?q=Generative+AI" target="_blank" rel="noopener noreferrer"><span>Generative AI</span></a>
+              <a href="https://www.google.com/search?q=Large+Language+Models" target="_blank" rel="noopener noreferrer"><span>LLMs</span></a>
+              <a href="https://www.google.com/search?q=Prompt+Engineering" target="_blank" rel="noopener noreferrer"><span>Prompt Engineering</span></a>
+              <a href="https://www.google.com/search?q=Context+Engineering" target="_blank" rel="noopener noreferrer"><span>Context Engineering</span></a>
+              <a href="https://www.google.com/search?q=LLM+Fine+Tuning" target="_blank" rel="noopener noreferrer"><span>LLM Fine-Tuning</span></a>
+              <a href="https://www.google.com/search?q=Retrieval+Augmented+Generation" target="_blank" rel="noopener noreferrer"><span>RAG</span></a>
+              <a href="https://www.google.com/search?q=Vector+Databases" target="_blank" rel="noopener noreferrer"><span>Vector Databases</span></a>
+              <a href="https://www.google.com/search?q=Semantic+Search" target="_blank" rel="noopener noreferrer"><span>Semantic Search</span></a>
+              <a href="https://www.google.com/search?q=LLM+Evaluation" target="_blank" rel="noopener noreferrer"><span>LLM Evaluation</span></a>
+              <a href="https://www.google.com/search?q=LLM+Inference" target="_blank" rel="noopener noreferrer"><span>LLM Inference</span></a>
+              <a href="https://www.google.com/search?q=Structured+LLM+Outputs" target="_blank" rel="noopener noreferrer"><span>Structured Outputs</span></a>
 
-            <!-- Agentic AI & Multi-Agent Systems -->
-            <a href="https://www.google.com/search?q=Agentic+AI" target="_blank" rel="noopener noreferrer"><span>Agentic AI</span></a>
-            <a href="https://www.google.com/search?q=AI+Agent+Development" target="_blank" rel="noopener noreferrer"><span>AI Agent Development</span></a>
-            <a href="https://www.google.com/search?q=Multi+Agent+Systems" target="_blank" rel="noopener noreferrer"><span>Multi-Agent Systems</span></a>
-            <a href="https://www.google.com/search?q=Agent+Orchestration" target="_blank" rel="noopener noreferrer"><span>Agent Orchestration</span></a>
-            <a href="https://www.google.com/search?q=Agent+Routing" target="_blank" rel="noopener noreferrer"><span>Agent Routing</span></a>
-            <a href="https://www.google.com/search?q=Tool+Calling+LLM" target="_blank" rel="noopener noreferrer"><span>Tool Calling</span></a>
-            <a href="https://www.google.com/search?q=Function+Calling+LLM" target="_blank" rel="noopener noreferrer"><span>Function Calling</span></a>
-            <a href="https://www.google.com/search?q=Agent+Memory" target="_blank" rel="noopener noreferrer"><span>Agent Memory</span></a>
-            <a href="https://www.google.com/search?q=Agent+Planning+and+Reasoning" target="_blank" rel="noopener noreferrer"><span>Agent Planning</span></a>
-            <a href="https://www.google.com/search?q=Agent+State+Management" target="_blank" rel="noopener noreferrer"><span>Agent State Management</span></a>
-            <a href="https://www.google.com/search?q=Human+in+the+Loop+AI" target="_blank" rel="noopener noreferrer"><span>Human-in-the-Loop AI</span></a>
-            <a href="https://www.google.com/search?q=Microsoft+AutoGen" target="_blank" rel="noopener noreferrer"><span>AutoGen</span></a>
-            <a href="https://www.google.com/search?q=CrewAI" target="_blank" rel="noopener noreferrer"><span>CrewAI</span></a>
-            <a href="https://www.google.com/search?q=Model+Context+Protocol" target="_blank" rel="noopener noreferrer"><span>MCP</span></a>
+              <!-- GenAI Frameworks -->
+              <a href="https://www.google.com/search?q=LangChain" target="_blank" rel="noopener noreferrer"><span>LangChain</span></a>
+              <a href="https://www.google.com/search?q=LangGraph" target="_blank" rel="noopener noreferrer"><span>LangGraph</span></a>
+              <a href="https://www.google.com/search?q=LlamaIndex" target="_blank" rel="noopener noreferrer"><span>LlamaIndex</span></a>
+              <a href="https://www.google.com/search?q=Ollama" target="_blank" rel="noopener noreferrer"><span>Ollama</span></a>
+              <a href="https://www.google.com/search?q=Hugging+Face" target="_blank" rel="noopener noreferrer"><span>Hugging Face</span></a>
 
-            <!-- Voice AI -->
-            <a href="https://www.google.com/search?q=Speech+Recognition+AI" target="_blank" rel="noopener noreferrer"><span>Speech Recognition</span></a>
-            <a href="https://www.google.com/search?q=Speech+to+Text" target="_blank" rel="noopener noreferrer"><span>STT</span></a>
-            <a href="https://www.google.com/search?q=Text+to+Speech" target="_blank" rel="noopener noreferrer"><span>TTS</span></a>
-            <a href="https://www.google.com/search?q=Speech+to+Speech+AI" target="_blank" rel="noopener noreferrer"><span>STS</span></a>
-            <a href="https://www.google.com/search?q=Voice+Agents" target="_blank" rel="noopener noreferrer"><span>Voice Agents</span></a>
-            <a href="https://www.google.com/search?q=Conversational+AI" target="_blank" rel="noopener noreferrer"><span>Conversational AI</span></a>
+              <!-- Agentic AI & Multi-Agent Systems -->
+              <a href="https://www.google.com/search?q=Agentic+AI" target="_blank" rel="noopener noreferrer"><span>Agentic AI</span></a>
+              <a href="https://www.google.com/search?q=AI+Agent+Development" target="_blank" rel="noopener noreferrer"><span>AI Agent Development</span></a>
+              <a href="https://www.google.com/search?q=Multi+Agent+Systems" target="_blank" rel="noopener noreferrer"><span>Multi-Agent Systems</span></a>
+              <a href="https://www.google.com/search?q=Agent+Orchestration" target="_blank" rel="noopener noreferrer"><span>Agent Orchestration</span></a>
+              <a href="https://www.google.com/search?q=Agent+Routing" target="_blank" rel="noopener noreferrer"><span>Agent Routing</span></a>
+              <a href="https://www.google.com/search?q=Tool+Calling+LLM" target="_blank" rel="noopener noreferrer"><span>Tool Calling</span></a>
+              <a href="https://www.google.com/search?q=Function+Calling+LLM" target="_blank" rel="noopener noreferrer"><span>Function Calling</span></a>
+              <a href="https://www.google.com/search?q=Agent+Memory" target="_blank" rel="noopener noreferrer"><span>Agent Memory</span></a>
+              <a href="https://www.google.com/search?q=Agent+Planning+and+Reasoning" target="_blank" rel="noopener noreferrer"><span>Agent Planning</span></a>
+              <a href="https://www.google.com/search?q=Agent+State+Management" target="_blank" rel="noopener noreferrer"><span>Agent State Management</span></a>
+              <a href="https://www.google.com/search?q=Human+in+the+Loop+AI" target="_blank" rel="noopener noreferrer"><span>Human-in-the-Loop AI</span></a>
+              <a href="https://www.google.com/search?q=Microsoft+AutoGen" target="_blank" rel="noopener noreferrer"><span>AutoGen</span></a>
+              <a href="https://www.google.com/search?q=CrewAI" target="_blank" rel="noopener noreferrer"><span>CrewAI</span></a>
+              <a href="https://www.google.com/search?q=Model+Context+Protocol" target="_blank" rel="noopener noreferrer"><span>MCP</span></a>
 
-            <!-- AI Safety & Explainability -->
-            <a href="https://www.google.com/search?q=Explainable+AI" target="_blank" rel="noopener noreferrer"><span>Explainable AI</span></a>
-            <a href="https://www.google.com/search?q=AI+Guardrails" target="_blank" rel="noopener noreferrer"><span>AI Guardrails</span></a>
-            <a href="https://www.google.com/search?q=Responsible+AI" target="_blank" rel="noopener noreferrer"><span>Responsible AI</span></a>
-            <a href="https://www.google.com/search?q=Prompt+Injection+Defense" target="_blank" rel="noopener noreferrer"><span>Prompt Injection Defense</span></a>
-            <a href="https://www.google.com/search?q=AI+Observability" target="_blank" rel="noopener noreferrer"><span>AI Observability</span></a>
-       </noscript>
+              <!-- Voice AI -->
+              <a href="https://www.google.com/search?q=Speech+Recognition+AI" target="_blank" rel="noopener noreferrer"><span>Speech Recognition</span></a>
+              <a href="https://www.google.com/search?q=Speech+to+Text" target="_blank" rel="noopener noreferrer"><span>STT</span></a>
+              <a href="https://www.google.com/search?q=Text+to+Speech" target="_blank" rel="noopener noreferrer"><span>TTS</span></a>
+              <a href="https://www.google.com/search?q=Speech+to+Speech+AI" target="_blank" rel="noopener noreferrer"><span>STS</span></a>
+              <a href="https://www.google.com/search?q=Voice+Agents" target="_blank" rel="noopener noreferrer"><span>Voice Agents</span></a>
+              <a href="https://www.google.com/search?q=Conversational+AI" target="_blank" rel="noopener noreferrer"><span>Conversational AI</span></a>
+
+              <!-- AI Safety & Explainability -->
+              <a href="https://www.google.com/search?q=Explainable+AI" target="_blank" rel="noopener noreferrer"><span>Explainable AI</span></a>
+              <a href="https://www.google.com/search?q=AI+Guardrails" target="_blank" rel="noopener noreferrer"><span>AI Guardrails</span></a>
+              <a href="https://www.google.com/search?q=Responsible+AI" target="_blank" rel="noopener noreferrer"><span>Responsible AI</span></a>
+              <a href="https://www.google.com/search?q=Prompt+Injection+Defense" target="_blank" rel="noopener noreferrer"><span>Prompt Injection Defense</span></a>
+              <a href="https://www.google.com/search?q=AI+Observability" target="_blank" rel="noopener noreferrer"><span>AI Observability</span></a>
+         </noscript>
+        </div>
       </div>
     </div>
+    <div class="stack-right">
+      <div id="about-skill-fall-root" role="region" aria-label="Technology skill logos"></div>
+    </div>
   </div>
-  <div id="about-skill-fall-root" role="region" aria-label="Technology skill logos"></div>
 </section>
 
 <section class="band band-pearl" id="about">
@@ -1423,15 +1905,45 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   var stack = document.querySelector('.proj-stack');
   if (!stack) return;
   var slots = Array.from(stack.querySelectorAll('[data-stack-slot]'));
-  var mobile = window.matchMedia('(max-width: 820px)');
+  var mobile = window.matchMedia('(max-width: 600px), (max-height: 520px)');
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   var offset = 20;
 
+  function resetSlots() {
+    slots.forEach(function (slot) {
+      slot.style.top = '';
+      slot.style.zIndex = '';
+      slot.style.transform = '';
+      slot.style.filter = '';
+      var card = slot.firstElementChild;
+      if (card) card.style.setProperty('--scroll-stack-dim', '0');
+    });
+  }
+
   function update() {
     if (mobile.matches) {
-      slots.forEach(function (slot) {
-        slot.style.top = '';
-        slot.style.zIndex = '';
+      resetSlots();
+      return;
+    }
+
+    var vh = window.innerHeight;
+    var compactH = vh <= 700;
+    var slotOffset = compactH ? 14 : offset;
+    var heights = slots.map(function (slot) { return slot.offsetHeight; });
+    var maxHeight = heights.length ? Math.max.apply(null, heights) : 0;
+    if (maxHeight + (slots.length - 1) * slotOffset + 24 > vh) {
+      resetSlots();
+      return;
+    }
+
+    var baseTop = compactH ? Math.round(vh * 0.06) : Math.round(vh * 0.13);
+    var maxAllowedTop = Math.max(12, vh - maxHeight - (slots.length - 1) * slotOffset - 16);
+    var stackTop = Math.max(12, Math.min(baseTop, maxAllowedTop));
+
+    if (reduced.matches) {
+      slots.forEach(function (slot, i) {
+        slot.style.top = (stackTop + i * slotOffset) + 'px';
+        slot.style.zIndex = String(i + 1);
         slot.style.transform = '';
         slot.style.filter = '';
         var card = slot.firstElementChild;
@@ -1439,53 +1951,41 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       });
       return;
     }
-    if (reduced.matches) {
-      slots.forEach(function (slot, i) {
-        slot.style.top = (104 + i * offset) + 'px';
-        slot.style.zIndex = String(i + 1);
-        slot.style.transform = '';
-        slot.style.filter = '';
-      });
-      return;
-    }
 
-    var stackRect = stack.getBoundingClientRect();
-    var scrollNow = window.scrollY;
-    var stackTop = Math.round(window.innerHeight * 0.13);
-    var heights = slots.map(function (slot) { return slot.offsetHeight; });
     var tops = slots.map(function (slot) { return slot.getBoundingClientRect().top; });
     var depths = slots.map(function () { return 0; });
 
     slots.forEach(function (slot, i) {
-      slot.style.top = (stackTop + i * offset) + 'px';
+      slot.style.top = (stackTop + i * slotOffset) + 'px';
       slot.style.zIndex = String(i + 1);
     });
 
     for (var j = 1; j < slots.length; j++) {
-      var pinBefore = stackTop + (j - 1) * offset;
+      var pinBefore = stackTop + (j - 1) * slotOffset;
       var start = pinBefore + heights[j - 1];
-      var span = Math.max(1, start - pinBefore - offset);
+      var span = Math.max(1, start - pinBefore - slotOffset);
       var cover = Math.min(1, Math.max(0, (start - tops[j]) / span));
       for (var i = 0; i < j; i++) depths[i] += cover;
     }
 
     slots.forEach(function (slot, i) {
-      var depth = Math.min(depths[i], 1);
-      var scale = Math.max(0.82, 1 - depth * 0.05);
-      var tilt = -depth * 3;
-      var turn = depth * (i % 2 ? -2 : 2);
-      var blur = depth * 0.5;
+      var depth = Math.min(depths[i], 3);
+      var scale = Math.max(0.84, 1 - depth * 0.048);
+      var tilt = -Math.min(depth, 2.2) * 3.5;
+      var turn = Math.min(depth, 1.5) * (i % 2 ? -1.6 : 1.6);
+      var blur = Math.min(depth * 0.35, 1);
       slot.style.transform = depth < 0.001
         ? ''
-        : 'perspective(1200px) translateZ(' + (-depth * 28).toFixed(2) + 'px) rotateX(' + tilt.toFixed(2) + 'deg) rotate(' + turn.toFixed(2) + 'deg) scale(' + scale.toFixed(4) + ')';
+        : 'perspective(1200px) translateZ(' + (-depth * 24).toFixed(2) + 'px) rotateX(' + tilt.toFixed(2) + 'deg) rotate(' + turn.toFixed(2) + 'deg) scale(' + scale.toFixed(4) + ')';
       slot.style.filter = blur > 0.01 ? 'blur(' + blur.toFixed(2) + 'px)' : '';
       var card = slot.firstElementChild;
-      if (card) card.style.setProperty('--scroll-stack-dim', (depth * 0.2).toFixed(3));
+      if (card) card.style.setProperty('--scroll-stack-dim', Math.min(depth * 0.14, 0.36).toFixed(3));
     });
   }
 
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update);
+  if ('ResizeObserver' in window) new ResizeObserver(update).observe(stack);
   mobile.addEventListener('change', update);
   reduced.addEventListener('change', update);
   update();
@@ -1500,6 +2000,14 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   var canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
   if (!canHover.matches) return;
+
+  var refreshMap = new WeakMap();
+  var resizeObserver = 'ResizeObserver' in window ? new ResizeObserver(function (entries) {
+    entries.forEach(function (entry) {
+      var refresh = refreshMap.get(entry.target);
+      if (refresh) refresh();
+    });
+  }) : null;
 
   cards.forEach(function (card) {
     var title = card.querySelector('h3');
@@ -1586,6 +2094,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     }
 
     coverAtRest();
+    refreshMap.set(card, function () {
+      if (overlay.classList.contains('is-visible')) coverAtRest();
+    });
     card.addEventListener('pointerenter', hide);
     card.addEventListener('pointerleave', function (event) {
       var rect = card.getBoundingClientRect();
@@ -1593,11 +2104,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     });
     card.addEventListener('focus', hide);
     card.addEventListener('blur', function () { show(); });
+    if (resizeObserver) resizeObserver.observe(card);
   });
-
-  if ('ResizeObserver' in window) {
-    var observer = new ResizeObserver(function () {});
-  }
 })();
 /* /PIXEL-SWAP */
 </script>
@@ -1615,19 +2123,11 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
   function paint() {
     var rect = root.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var image = ctx.createImageData(Math.round(rect.width), Math.round(rect.height));
-    var data = image.data;
-    for (var i = 0; i < data.length; i += 4) {
-      var value = 170 + Math.random() * 85;
-      data[i] = value;
-      data[i + 1] = value;
-      data[i + 2] = value;
-      data[i + 3] = 255;
-    }
     var grain = document.createElement('canvas');
     grain.width = tile;
     grain.height = tile;
@@ -1673,7 +2173,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   var selectors = {
     home: ['.hero-grid'],
     projects: ['.sec-head', '.proj-stack'],
-    stack: ['.sec-head', '.noise-stack'],
+    stack: ['.sec-head', '.stack-cloud', '.noise-stack'],
     about: ['.wrap > *'],
     contact: ['.contact > *']
   };
@@ -1700,7 +2200,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       entry.target.classList.add('is-revealed');
       observer.unobserve(entry.target);
     });
-  }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+  }, { threshold: 0.01, rootMargin: '0px 0px -24px 0px' });
 
   document.documentElement.classList.add('scroll-motion-ready');
   targets.forEach(function (target) { observer.observe(target); });

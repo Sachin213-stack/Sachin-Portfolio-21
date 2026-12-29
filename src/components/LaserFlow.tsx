@@ -617,6 +617,7 @@ export const LaserFlow = ({
       width: 1,
       height: 1,
       ratio: 1,
+      hasSize: false,
       colorKey: '',
       tints: buildTints([0.22, 0.28, 1]),
       observed: null as HTMLElement | null,
@@ -715,12 +716,24 @@ export const LaserFlow = ({
     };
 
     const resize = () => {
-      const width = Math.max(1, container.clientWidth);
-      const height = Math.max(1, container.clientHeight);
+      if (gl.isContextLost()) return;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width <= 0 || height <= 0) {
+        state.hasSize = false;
+        return;
+      }
+      state.hasSize = true;
       const s = settingsRef.current;
-      const baseDpr = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+      const compact = width <= 768 || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+      const maxDpr = compact ? 1.35 : 2;
+      const baseDpr = s.dpr ? clamp(s.dpr, 0.5, 2) : Math.min(window.devicePixelRatio || 1, maxDpr);
+      const maxDim = compact ? 1536 : MAX_RENDER_DIM;
+      const pixelBudget = compact ? 1.1e6 : 2.6e6;
       const longest = Math.max(width, height) * baseDpr;
-      const ratio = longest > MAX_RENDER_DIM ? (baseDpr * MAX_RENDER_DIM) / longest : baseDpr;
+      const dimRatio = longest > maxDim ? (baseDpr * maxDim) / longest : baseDpr;
+      const areaRatio = Math.sqrt(pixelBudget / (width * height));
+      const ratio = Math.min(dimRatio, areaRatio);
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -730,19 +743,25 @@ export const LaserFlow = ({
       state.width = width;
       state.height = height;
       state.ratio = canvas.width / width;
+      if (state.lens.placed) {
+        state.lens.x = clamp(state.lens.x, 0, width);
+        state.lens.y = clamp(state.lens.y, 0, height);
+      }
       render();
+      wake();
     };
 
     const render = () => {
-      if (!ready) return;
+      if (!ready || !state.hasSize || gl.isContextLost()) return;
       const s = settingsRef.current;
       resolveColor(s);
       const { width, height } = state;
-      const scale = Math.max(0.2, Math.min(width / 585, height / 507));
+      const scale = clamp(Math.min(width / 585, height / 507), 0.35, 1.85);
       let surface = measure(s, width, height);
       let beamX = s.beamPosition * width;
       if (surface.real) {
-        const margin = surface.radius + 6;
+        const surfaceWidth = surface.right - surface.left;
+        const margin = Math.min(surface.radius + 6, Math.max(0, surfaceWidth * 0.45));
         if (beamX >= surface.left && beamX <= surface.right) {
           beamX = clamp(beamX, surface.left + margin, surface.right - margin);
         } else {
@@ -826,9 +845,9 @@ export const LaserFlow = ({
 
     const frame = (now: number) => {
       raf = 0;
-      if (!alive || !visible || document.hidden) return;
+      if (!alive || !visible || document.hidden || gl.isContextLost()) return;
       if (!ready) {
-        if (!gl.isContextLost() && !linked()) {
+        if (!linked()) {
           raf = requestAnimationFrame(frame);
           return;
         }
@@ -837,6 +856,7 @@ export const LaserFlow = ({
           return;
         }
       }
+      if (!state.hasSize) return;
       const s = settingsRef.current;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
@@ -873,16 +893,30 @@ export const LaserFlow = ({
     };
 
     const wake = () => {
-      if (!raf && alive && visible && !document.hidden) raf = requestAnimationFrame(frame);
+      if (!raf && alive && visible && state.hasSize && !document.hidden && !gl.isContextLost()) {
+        raf = requestAnimationFrame(frame);
+      }
     };
 
     const onPointerMove = (event: PointerEvent) => {
       const rect = container.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        state.pointer.inside = false;
+        return;
+      }
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
       state.pointer.x = x;
       state.pointer.y = y;
       state.pointer.inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
+      if (settingsRef.current.mouseInteraction && !reduce && (state.pointer.inside || state.lens.strength > 0.001)) {
+        wake();
+      }
+    };
+
+    const onTouchEnd = (event: PointerEvent) => {
+      if (event.pointerType !== 'touch') return;
+      state.pointer.inside = false;
       wake();
     };
 
@@ -896,6 +930,12 @@ export const LaserFlow = ({
       wake();
     };
 
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
     const intersection = new IntersectionObserver(entries => {
@@ -903,12 +943,18 @@ export const LaserFlow = ({
       if (visible) {
         last = 0;
         wake();
+      } else if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
       }
     });
     intersection.observe(container);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onTouchEnd, { passive: true });
+    window.addEventListener('pointercancel', onTouchEnd, { passive: true });
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
+    canvas.addEventListener('webglcontextlost', onContextLost);
 
     const release = () => {
       if (gl.isContextLost()) return;
@@ -927,8 +973,11 @@ export const LaserFlow = ({
       resizeObserver.disconnect();
       intersection.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onTouchEnd);
+      window.removeEventListener('pointercancel', onTouchEnd);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       gl.deleteTexture(revealTexture);
       gl.deleteBuffer(buffer);
       gl.deleteVertexArray(vao);
