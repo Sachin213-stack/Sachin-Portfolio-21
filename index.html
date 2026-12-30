@@ -25,14 +25,20 @@
 
 html {
   overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
+}
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
 }
 body {
+  position: relative;
   font-family: var(--font);
   font-size: 16px;
   line-height: 1.6;
   background: var(--teal);
   color: var(--on-dark);
   overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
 }
 a { color: inherit; }
 a, button, input, textarea { touch-action: manipulation; }
@@ -104,8 +110,9 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.02em; }
   background: #FAFAF8;
 }
 .scroll-reactive-thread {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
   z-index: 2;
   display: block;
   width: 100%;
@@ -259,9 +266,9 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.02em; }
   width: 100%;
   max-width: 1380px;
   margin-inline: auto;
-  padding-top: clamp(50px, 5.5dvh, 72px);
+  padding-top: clamp(50px, 5.5svh, 72px);
   padding-right: max(20px, clamp(20px, 3.8vw, 48px), env(safe-area-inset-right, 0px));
-  padding-bottom: clamp(20px, 3.5dvh, 42px);
+  padding-bottom: clamp(20px, 3.5svh, 42px);
   padding-left: max(20px, clamp(20px, 5vw, 56px), env(safe-area-inset-left, 0px));
   perspective: 1200px;
 }
@@ -273,7 +280,7 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.02em; }
   align-self: end;
   display: grid;
   place-items: end center;
-  width: min(100%, 560px, 60dvh);
+  width: min(100%, 560px, 60svh);
   aspect-ratio: 1122 / 1190;
   pointer-events: none;
   user-select: none;
@@ -445,27 +452,6 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.02em; }
   letter-spacing: 0.01em;
   text-shadow: none;
 }
-.hero-scroll-mouse {
-  width: 14px;
-  height: 21px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(11, 48, 72, 0.44);
-  display: flex;
-  justify-content: center;
-  padding-top: 4px;
-  background: rgba(11, 48, 72, 0.035);
-}
-.hero-scroll-wheel {
-  width: 2px;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--teal);
-  animation: scroll-wheel 2s ease-in-out infinite;
-}
-@keyframes scroll-wheel {
-  0%, 100% { transform: translateY(0); opacity: 0.95; }
-  50% { transform: translateY(4px); opacity: 0.45; }
-}
 .hero-scroll-line {
   width: 1px;
   height: 22px;
@@ -568,13 +554,13 @@ html.scroll-motion-ready [data-scroll-reveal].is-revealed {
 .pixel-overlay.is-visible .pixel-overlay-inner { transform: scale(1); }
 .pixel-overlay strong { font-size: clamp(1.7rem, 3vw, 2.6rem); letter-spacing: -.04em; }
 .pixel-overlay span { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
-.pixel-overlay-grid { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+.pixel-overlay-grid { position: absolute; inset: 0; z-index: 5; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .pixel-cell {
   position: absolute;
   background: var(--lime);
   opacity: 0;
   transform: scale(0) rotate(20deg);
-  transition: transform 360ms cubic-bezier(.2,.8,.2,1), opacity 80ms linear;
+  transition: transform 420ms cubic-bezier(.2,.8,.2,1), opacity 220ms ease;
   border-radius: var(--pixel-radius, 0);
 }
 .pixel-cell.is-visible { opacity: 1; transform: scale(1) rotate(0); }
@@ -1094,6 +1080,44 @@ footer::before {
   background: linear-gradient(180deg, #F6F5F0 0%, rgba(246, 245, 241, 0.52) 48%, transparent 100%);
 }
 
+/* Intermediate Engineering Philosophy Closed-Loop Rail (between Hero & Projects) */
+#philosophy-rail-root {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #F6F5F0;
+  border-top: 1px solid rgba(11, 48, 72, 0.07);
+  border-bottom: 1px solid rgba(11, 48, 72, 0.07);
+  user-select: none;
+}
+.philosophy-loop-svg {
+  position: relative;
+  z-index: 3;
+  display: block;
+  width: 100%;
+  height: 194px;
+  overflow: visible;
+}
+.philosophy-loop-label {
+  font-family: var(--mono);
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  fill: rgba(7, 34, 53, 0.44);
+}
+.philosophy-glyph {
+  font-family: var(--font);
+  font-weight: 600;
+  fill: rgba(7, 34, 53, 0.84);
+}
+.philosophy-glyph-sep {
+  font-family: var(--mono);
+  font-weight: 700;
+  fill: #78C20A;
+}
+@media (max-width: 600px) {
+  .philosophy-loop-svg { height: 162px; }
+}
+
 /* 2. Projects (#F2F0E9) -> Stack (#FAFAFA + LaserFlow) via #F6F6F3 */
 #projects::after {
   bottom: 0;
@@ -1146,8 +1170,8 @@ footer::before {
 @media (min-width: 901px) and (min-height: 760px) {
   .hero-stage {
     align-items: center;
-    padding-top: clamp(56px, 6dvh, 80px);
-    padding-bottom: clamp(28px, 4.5dvh, 52px);
+    padding-top: clamp(56px, 6svh, 80px);
+    padding-bottom: clamp(28px, 4.5svh, 52px);
   }
 }
 @media (min-width: 901px) and (max-width: 1320px) {
@@ -1238,7 +1262,7 @@ footer::before {
   }
   .hero-portrait {
     align-self: center;
-    width: min(74vw, 395px, 42dvh);
+    width: min(74vw, 395px, 42svh);
   }
   .hero-copy { max-width: min(520px, 100%); }
   .hero h1 { font-size: clamp(2.8rem, 6.2vw, 4.4rem); }
@@ -1280,12 +1304,12 @@ footer::before {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 14px;
-    padding: 12px max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px));
+    gap: 10px;
+    padding: 10px max(14px, env(safe-area-inset-right, 0px)) 8px max(14px, env(safe-area-inset-left, 0px));
   }
   .hero-portrait {
     align-self: center;
-    width: min(78vw, 300px, 35dvh);
+    width: min(72vw, 276px, 32svh);
   }
   .hero-copy { max-width: 100%; }
   .brand { gap: 7px; }
@@ -1351,7 +1375,7 @@ footer::before {
 @media (max-height: 700px) {
   .band { padding-block: clamp(44px, 7svh, 72px); }
   .sec-head { margin-bottom: clamp(24px, 4svh, 40px); gap: 12px; }
-  .proj-stack { gap: clamp(32px, 5svh, 56px); padding-bottom: clamp(32px, 5vh, 56px); }
+  .proj-stack { gap: clamp(32px, 5svh, 56px); padding-bottom: clamp(32px, 5svh, 56px); }
   .card { padding: clamp(18px, 2.6svh, 24px); gap: 12px; }
   .card.feature { padding: clamp(20px, 2.8svh, 30px); gap: 16px; }
   .feature-copy { gap: 12px; }
@@ -1371,7 +1395,7 @@ footer::before {
 }
 @media (min-width: 901px) and (max-height: 680px) {
   .hero-stage { padding-top: 40px; padding-bottom: 18px; }
-  .hero-portrait { width: min(100%, 420px, 58dvh); }
+  .hero-portrait { width: min(100%, 420px, 58svh); }
   .hero h1 { font-size: clamp(2.4rem, min(5.2vw, 7.6svh), 3.9rem); }
   .hero-copy p { margin-top: 12px; font-size: 14.5px; line-height: 1.5; }
   .actions { margin-top: 14px; align-items: center; gap: 12px 18px; }
@@ -1395,7 +1419,7 @@ footer::before {
   }
   .hero-portrait {
     align-self: end;
-    width: min(100%, 240px, 52dvh);
+    width: min(100%, 240px, 52svh);
   }
   .hero-copy { max-width: min(620px, 100%); }
   .hero h1 { max-width: 18ch; font-size: clamp(1.9rem, min(5.5vw, 8.2svh), 2.9rem); line-height: 1.02; }
@@ -1428,8 +1452,41 @@ footer::before {
   .btn:hover svg, .btn-touch:hover svg, .card:hover .go svg { transform: none; }
   .btn:active { transform: scale(0.98); }
 }
+@media (max-width: 900px), (pointer: coarse) {
+  /* Reduce heavy mobile GPU backdrop-blur & layer retention for smooth Android scrolling */
+  .stack-skill-fall .falling-text-piece.is-skill-logo {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 2px 8px rgba(7, 34, 53, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+  .stack-cloud-list li {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.88), rgba(242, 240, 233, 0.72));
+  }
+  .contact-message {
+    -webkit-backdrop-filter: blur(10px) saturate(1.15);
+    backdrop-filter: blur(10px) saturate(1.15);
+  }
+  .skill-tooltip {
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+    backdrop-filter: blur(10px) saturate(1.2);
+  }
+  .proj-slot,
+  .proj-slot .card {
+    will-change: auto;
+  }
+}
+@media (max-width: 380px) {
+  .links a { padding: 0 7px; font-size: 11px; }
+  .hero h1 { font-size: clamp(2rem, 10vw, 2.6rem); }
+  .hero-copy p { font-size: 13px; }
+  .hero-portrait { width: min(68vw, 240px, 29svh); }
+
+  .contact-message { padding: 18px 16px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .hero-scroll-wheel { animation: none; }
   .stack-grid-scan::after { animation: none; }
   .btn, .card, .btn:hover, .stack-cloud-list li, .stack-cloud-list li:hover { transition: none; transform: none; }
   [data-scroll-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
@@ -1474,7 +1531,7 @@ footer::before {
           <path d="M8 1.2 9.6 6.4 14.8 8 9.6 9.6 8 14.8 6.4 9.6 1.2 8 6.4 6.4Z"/>
         </svg>
       </div> -->
-      <h1>Somewhere bet-ween the ordinary and<em class="hero-accent">What's Next</em></h1>
+      <h1><span class="hero-lead">Somewhere between the ordinary and</span> <em class="hero-accent">What's Next</em></h1>
       <p>I'm Sachin. I build LLM-powered systems that watch, explain and act.Exploring the space between intelligence and imagination..</p>
       <div class="actions">
         <div class="hero-action-stack">
@@ -1507,11 +1564,12 @@ footer::before {
   </div>
 
   <a class="hero-scroll" href="#projects" aria-label="Scroll to explore projects">
-    <span class="hero-scroll-mouse" aria-hidden="true"><span class="hero-scroll-wheel"></span></span>
     <span>Scroll to explore</span>
     <span class="hero-scroll-line" aria-hidden="true"></span>
   </a>
 </section>
+
+<div id="philosophy-rail-root"></div>
 
 <section class="band band-pearl" id="projects">
   <div class="wrap">
@@ -1909,7 +1967,15 @@ footer::before {
   var slots = Array.from(stack.querySelectorAll('[data-stack-slot]'));
   var mobile = window.matchMedia('(max-width: 600px), (max-height: 520px)');
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var touch = window.matchMedia('(hover: none) and (pointer: coarse)');
+  var compactW = window.matchMedia('(max-width: 900px)');
   var offset = 20;
+  var cachedHeights = [];
+  var rafId = 0;
+
+  function measureHeights() {
+    cachedHeights = slots.map(function (slot) { return slot.offsetHeight; });
+  }
 
   function resetSlots() {
     slots.forEach(function (slot) {
@@ -1923,6 +1989,7 @@ footer::before {
   }
 
   function update() {
+    rafId = 0;
     if (mobile.matches) {
       resetSlots();
       return;
@@ -1931,8 +1998,8 @@ footer::before {
     var vh = window.innerHeight;
     var compactH = vh <= 700;
     var slotOffset = compactH ? 14 : offset;
-    var heights = slots.map(function (slot) { return slot.offsetHeight; });
-    var maxHeight = heights.length ? Math.max.apply(null, heights) : 0;
+    if (cachedHeights.length !== slots.length) measureHeights();
+    var maxHeight = cachedHeights.length ? Math.max.apply(null, cachedHeights) : 0;
     if (maxHeight + (slots.length - 1) * slotOffset + 24 > vh) {
       resetSlots();
       return;
@@ -1954,6 +2021,10 @@ footer::before {
       return;
     }
 
+    var stackRect = stack.getBoundingClientRect();
+    if (stackRect.bottom < -120 || stackRect.top > vh + 120) return;
+
+    var useBlur = !touch.matches && !compactW.matches;
     var tops = slots.map(function (slot) { return slot.getBoundingClientRect().top; });
     var depths = slots.map(function () { return 0; });
 
@@ -1964,7 +2035,7 @@ footer::before {
 
     for (var j = 1; j < slots.length; j++) {
       var pinBefore = stackTop + (j - 1) * slotOffset;
-      var start = pinBefore + heights[j - 1];
+      var start = pinBefore + cachedHeights[j - 1];
       var span = Math.max(1, start - pinBefore - slotOffset);
       var cover = Math.min(1, Math.max(0, (start - tops[j]) / span));
       for (var i = 0; i < j; i++) depths[i] += cover;
@@ -1975,7 +2046,7 @@ footer::before {
       var scale = Math.max(0.84, 1 - depth * 0.048);
       var tilt = -Math.min(depth, 2.2) * 3.5;
       var turn = Math.min(depth, 1.5) * (i % 2 ? -1.6 : 1.6);
-      var blur = Math.min(depth * 0.35, 1);
+      var blur = useBlur ? Math.min(depth * 0.35, 1) : 0;
       slot.style.transform = depth < 0.001
         ? ''
         : 'perspective(1200px) translateZ(' + (-depth * 24).toFixed(2) + 'px) rotateX(' + tilt.toFixed(2) + 'deg) rotate(' + turn.toFixed(2) + 'deg) scale(' + scale.toFixed(4) + ')';
@@ -1985,11 +2056,23 @@ footer::before {
     });
   }
 
-  window.addEventListener('scroll', update, { passive: true });
-  window.addEventListener('resize', update);
-  if ('ResizeObserver' in window) new ResizeObserver(update).observe(stack);
-  mobile.addEventListener('change', update);
-  reduced.addEventListener('change', update);
+  function scheduleUpdate() {
+    if (!rafId) rafId = requestAnimationFrame(update);
+  }
+
+  function onResize() {
+    measureHeights();
+    scheduleUpdate();
+  }
+
+  window.addEventListener('scroll', scheduleUpdate, { passive: true });
+  window.addEventListener('resize', onResize, { passive: true });
+  if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(stack);
+  mobile.addEventListener('change', onResize);
+  reduced.addEventListener('change', onResize);
+  touch.addEventListener('change', onResize);
+  compactW.addEventListener('change', onResize);
+  measureHeights();
   update();
 })();
 /* /SCROLL-STACK */
@@ -2000,9 +2083,6 @@ footer::before {
   var cards = Array.from(document.querySelectorAll('.proj-slot .card'));
   if (!cards.length) return;
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
-  if (!canHover.matches) return;
-
   var refreshMap = new WeakMap();
   var resizeObserver = 'ResizeObserver' in window ? new ResizeObserver(function (entries) {
     entries.forEach(function (entry) {
@@ -2011,7 +2091,7 @@ footer::before {
     });
   }) : null;
 
-  cards.forEach(function (card) {
+  var items = cards.map(function (card, idx) {
     var title = card.querySelector('h3');
     var overlay = document.createElement('div');
     overlay.className = 'pixel-overlay';
@@ -2027,6 +2107,9 @@ footer::before {
 
     var pixels = [];
     var timers = [];
+    var revealed = false;
+    var scheduled = false;
+    var inView = false;
 
     function clearTimers() {
       timers.forEach(function (id) { window.clearTimeout(id); });
@@ -2037,12 +2120,13 @@ footer::before {
       grid.textContent = '';
       pixels = [];
       var rect = card.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return;
       var size = Math.max(28, Math.min(44, rect.width / 12));
       var cols = Math.ceil(rect.width / size);
       var rows = Math.ceil(rect.height / size);
       var px = point ? point.x : rect.width / 2;
       var py = point ? point.y : rect.height / 2;
-      var reach = Math.hypot(rect.width, rect.height);
+      var reach = Math.hypot(rect.width, rect.height) || 1;
 
       for (var row = 0; row < rows; row++) {
         for (var col = 0; col < cols; col++) {
@@ -2054,7 +2138,7 @@ footer::before {
           cell.style.top = y + 'px';
           cell.style.width = (size + 1) + 'px';
           cell.style.height = (size + 1) + 'px';
-          var distance = Math.hypot(x - px, y - py) / reach;
+          var distance = Math.hypot(x + size / 2 - px, y + size / 2 - py) / reach;
           pixels.push({ cell: cell, distance: distance });
           grid.appendChild(cell);
         }
@@ -2062,32 +2146,47 @@ footer::before {
       pixels.sort(function (a, b) { return a.distance - b.distance; });
     }
 
-    function show(point) {
+    function revealInstant() {
       clearTimers();
-      if (reduced.matches) {
-        overlay.classList.add('is-visible');
-        return;
-      }
-      build(point);
-      overlay.classList.add('is-visible');
-      pixels.forEach(function (pixel, index) {
-        timers.push(window.setTimeout(function () {
-          pixel.cell.classList.add('is-visible');
-        }, pixel.distance * 420 + (index % 5) * 8));
-      });
+      revealed = true;
+      scheduled = false;
+      overlay.classList.remove('is-visible');
+      grid.textContent = '';
+      pixels = [];
     }
 
-    function hide() {
+    function reveal(delayMs) {
+      if (revealed) return;
+      if (reduced.matches) {
+        revealInstant();
+        return;
+      }
+      if (scheduled && delayMs > 0) return;
       clearTimers();
-      overlay.classList.remove('is-visible');
-      pixels.slice().reverse().forEach(function (pixel, index) {
+      scheduled = true;
+
+      timers.push(window.setTimeout(function () {
+        if (revealed) return;
+        revealed = true;
+        scheduled = false;
+        overlay.classList.remove('is-visible');
+        var maxDelay = 0;
+        pixels.forEach(function (pixel, index) {
+          var d = Math.round(pixel.distance * 480 + (index % 5) * 10);
+          if (d > maxDelay) maxDelay = d;
+          timers.push(window.setTimeout(function () {
+            pixel.cell.classList.remove('is-visible');
+          }, d));
+        });
         timers.push(window.setTimeout(function () {
-          pixel.cell.classList.remove('is-visible');
-        }, index * 2));
-      });
+          grid.textContent = '';
+          pixels = [];
+        }, maxDelay + 480));
+      }, delayMs || 0));
     }
 
     function coverAtRest() {
+      if (revealed || reduced.matches) return;
       build();
       overlay.classList.add('is-visible');
       pixels.forEach(function (pixel) {
@@ -2097,17 +2196,102 @@ footer::before {
 
     coverAtRest();
     refreshMap.set(card, function () {
-      if (overlay.classList.contains('is-visible')) coverAtRest();
+      if (!revealed && !scheduled && overlay.classList.contains('is-visible')) coverAtRest();
     });
-    card.addEventListener('pointerenter', hide);
-    card.addEventListener('pointerleave', function (event) {
-      var rect = card.getBoundingClientRect();
-      show({ x: event.clientX - rect.left, y: event.clientY - rect.top });
-    });
-    card.addEventListener('focus', hide);
-    card.addEventListener('blur', function () { show(); });
+    // Fallback: reveal right away if user interacts or focuses before the timer fires
+    card.addEventListener('focus', function () { reveal(0); });
+    card.addEventListener('pointerdown', function () { reveal(0); });
     if (resizeObserver) resizeObserver.observe(card);
+
+    return {
+      card: card,
+      idx: idx,
+      get inView() { return inView; },
+      set inView(v) { inView = v; },
+      isRevealed: function () { return revealed || scheduled; },
+      reveal: reveal,
+      revealInstant: revealInstant,
+      coverAtRest: coverAtRest
+    };
   });
+
+  var nextIdx = 0;
+  var lastRevealAt = 0;
+  var io = null;
+
+  function checkVisibility() {
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    items.forEach(function (item) {
+      if (item.isRevealed()) return;
+      var rect = item.card.getBoundingClientRect();
+      var visiblePx = Math.min(rect.bottom, vh) - Math.max(rect.top, 0);
+      var ratio = rect.height > 0 ? visiblePx / rect.height : 0;
+      if (ratio >= 0.25 || (rect.top <= vh * 0.78 && rect.bottom >= vh * 0.12)) {
+        item.inView = true;
+      } else if (rect.bottom < vh * 0.25) {
+        item.inView = true;
+      }
+    });
+  }
+
+  function flushQueue() {
+    if (reduced.matches) {
+      items.forEach(function (item) { item.revealInstant(); });
+      nextIdx = items.length;
+      cleanupListeners();
+      return;
+    }
+    var now = performance.now();
+    while (nextIdx < items.length && items[nextIdx].inView) {
+      var item = items[nextIdx];
+      var baseDelay = Math.max(120, lastRevealAt + 260 - now);
+      item.reveal(baseDelay);
+      lastRevealAt = now + baseDelay;
+      if (io) io.unobserve(item.card);
+      nextIdx++;
+    }
+    if (nextIdx >= items.length) cleanupListeners();
+  }
+
+  function onScroll() {
+    checkVisibility();
+    flushQueue();
+  }
+
+  function cleanupListeners() {
+    window.removeEventListener('scroll', onScroll);
+    if (io) {
+      io.disconnect();
+      io = null;
+    }
+  }
+
+  if (reduced.matches) {
+    items.forEach(function (item) { item.revealInstant(); });
+    return;
+  }
+
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var found = items.find(function (it) { return it.card === entry.target; });
+        if (!found) return;
+        var vh = window.innerHeight || document.documentElement.clientHeight;
+        if (entry.isIntersecting && (entry.intersectionRatio >= 0.25 || entry.boundingClientRect.top <= vh * 0.78)) {
+          found.inView = true;
+        }
+      });
+      flushQueue();
+    }, { threshold: [0, 0.25, 0.5, 0.75], rootMargin: '0px 0px -8% 0px' });
+    items.forEach(function (item) { io.observe(item.card); });
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  reduced.addEventListener('change', function () {
+    if (reduced.matches) flushQueue();
+  });
+  checkVisibility();
+  flushQueue();
 })();
 /* /PIXEL-SWAP */
 </script>
@@ -2118,51 +2302,100 @@ footer::before {
   var canvas = document.querySelector('.noise-canvas');
   if (!root || !canvas) return;
   var ctx = canvas.getContext('2d');
+  if (!ctx) return;
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var coarse = window.matchMedia('(pointer: coarse)');
   var frame = 0;
   var last = 0;
   var tile = 128;
+  var visible = false;
+  var cachedW = 0;
+  var cachedH = 0;
+
+  // Reuse a single offscreen grain canvas & buffer to eliminate per-frame GC churn
+  var grain = document.createElement('canvas');
+  grain.width = tile;
+  grain.height = tile;
+  var grainCtx = grain.getContext('2d');
+  var grainImage = grainCtx ? grainCtx.createImageData(tile, tile) : null;
+
+  function ensureSize() {
+    var rect = root.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return false;
+    var dpr = coarse.matches ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    var nextW = Math.max(1, Math.round(rect.width * dpr));
+    var nextH = Math.max(1, Math.round(rect.height * dpr));
+    if (nextW !== cachedW || nextH !== cachedH) {
+      cachedW = nextW;
+      cachedH = nextH;
+      canvas.width = nextW;
+      canvas.height = nextH;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    return true;
+  }
 
   function paint() {
-    var rect = root.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(1, Math.round(rect.width * dpr));
-    canvas.height = Math.max(1, Math.round(rect.height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var grain = document.createElement('canvas');
-    grain.width = tile;
-    grain.height = tile;
-    var grainCtx = grain.getContext('2d');
-    var grainImage = grainCtx.createImageData(tile, tile);
-    for (var j = 0; j < grainImage.data.length; j += 4) {
+    if (!grainCtx || !grainImage || !ensureSize()) return;
+    var data = grainImage.data;
+    for (var j = 0; j < data.length; j += 4) {
       var shade = 120 + Math.random() * 135;
-      grainImage.data[j] = shade;
-      grainImage.data[j + 1] = shade;
-      grainImage.data[j + 2] = shade;
-      grainImage.data[j + 3] = 255;
+      data[j] = shade;
+      data[j + 1] = shade;
+      data[j + 2] = shade;
+      data[j + 3] = 255;
     }
     grainCtx.putImageData(grainImage, 0, 0);
-    ctx.clearRect(0, 0, rect.width, rect.height);
-    ctx.globalAlpha = .42;
+    var w = cachedW / (coarse.matches ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    var h = cachedH / (coarse.matches ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalAlpha = 0.42;
     ctx.fillStyle = ctx.createPattern(grain, 'repeat');
-    ctx.fillRect(0, 0, rect.width, rect.height);
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  function shouldAnimate() {
+    return visible && !document.hidden && !reduced.matches && !coarse.matches;
   }
 
   function tick(now) {
     frame = 0;
-    if (now - last >= 42) {
+    if (!shouldAnimate()) return;
+    if (now - last >= 64) {
       paint();
       last = now;
     }
-    if (!reduced.matches) frame = requestAnimationFrame(tick);
+    frame = requestAnimationFrame(tick);
   }
 
-  if ('ResizeObserver' in window) new ResizeObserver(function () {
+  function syncLoop() {
+    if (shouldAnimate() && !frame) {
+      frame = requestAnimationFrame(tick);
+    } else if (!shouldAnimate() && frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+  }
+
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(function () {
+      if (ensureSize()) paint();
+    }).observe(root);
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      visible = entries.some(function (e) { return e.isIntersecting; });
+      if (visible) paint();
+      syncLoop();
+    }, { rootMargin: '120px 0px' }).observe(root);
+  } else {
+    visible = true;
     paint();
-  }).observe(root);
-  paint();
-  if (!reduced.matches) frame = requestAnimationFrame(tick);
+    syncLoop();
+  }
+  document.addEventListener('visibilitychange', syncLoop);
+  reduced.addEventListener('change', syncLoop);
+  coarse.addEventListener('change', syncLoop);
 })();
 /* /NOISE */
 </script>

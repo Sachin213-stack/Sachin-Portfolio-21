@@ -9,5 +9,17 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/matter-js')) return 'vendor-matter';
+          if (id.includes('node_modules/ogl')) return 'vendor-ogl';
+          if (id.includes('node_modules/react') || id.includes('node_modules/lenis')) return 'vendor-core';
+          return undefined;
+        }
+      }
+    }
   }
 });

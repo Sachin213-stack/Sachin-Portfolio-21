@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface ScrollReactiveThreadProps {
   color?: string;
@@ -200,9 +200,26 @@ function estimateSegmentLength(seg: CubicSegment): number {
   return Math.max(1, length);
 }
 
-function readSectionMap(viewH: number): Record<WaypointSpec['section'], SectionBounds> {
-  const docH = Math.max(document.documentElement.scrollHeight, viewH);
-  const scrollY = window.scrollY;
+function measureDocumentHeight(svg: SVGSVGElement, minHeight: number): number {
+  const bodyRect = document.body.getBoundingClientRect();
+  const footer = document.querySelector<HTMLElement>('footer');
+  if (footer) {
+    const footerBottom = Math.ceil(footer.getBoundingClientRect().bottom - bodyRect.top);
+    if (footerBottom > 0) return Math.max(minHeight, footerBottom);
+  }
+  const prevH = svg.style.height;
+  svg.style.height = '0px';
+  const measured = Math.ceil(
+    Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)
+  );
+  svg.style.height = prevH;
+  return Math.max(minHeight, measured);
+}
+
+function readSectionMap(
+  docH: number,
+  bodyRectTop: number
+): Record<WaypointSpec['section'], SectionBounds> {
   const fallback: Record<WaypointSpec['section'], SectionBounds> = {
     home: { top: 0, height: docH * 0.2 },
     projects: { top: docH * 0.2, height: docH * 0.34 },
@@ -226,7 +243,7 @@ function readSectionMap(viewH: number): Record<WaypointSpec['section'], SectionB
     if (!el) continue;
     const rect = el.getBoundingClientRect();
     fallback[key] = {
-      top: rect.top + scrollY,
+      top: rect.top - bodyRectTop,
       height: Math.max(40, rect.height)
     };
   }
@@ -260,14 +277,29 @@ export default function ScrollReactiveThread({
 }: ScrollReactiveThreadProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const glowPathRef = useRef<SVGPathElement | null>(null);
+  const glowCorePathRef = useRef<SVGPathElement | null>(null);
   const shadowPathRef = useRef<SVGPathElement | null>(null);
   const mainPathRef = useRef<SVGPathElement | null>(null);
   const texturePathRef = useRef<SVGPathElement | null>(null);
   const arrowGroupRef = useRef<SVGGElement | null>(null);
+  const [useBlurGlow, setUseBlurGlow] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(hover: hover) and (pointer: fine)').matches
+      : true
+  );
+
+  useEffect(() => {
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const syncGlow = () => setUseBlurGlow(finePointer.matches);
+    syncGlow();
+    finePointer.addEventListener('change', syncGlow);
+    return () => finePointer.removeEventListener('change', syncGlow);
+  }, []);
 
   useEffect(() => {
     const svg = svgRef.current;
     const glowPath = glowPathRef.current;
+    const glowCorePath = glowCorePathRef.current;
     const shadowPath = shadowPathRef.current;
     const mainPath = mainPathRef.current;
     const texturePath = texturePathRef.current;
@@ -275,11 +307,18 @@ export default function ScrollReactiveThread({
     if (!svg || !glowPath || !shadowPath || !mainPath || !texturePath || !arrowGroup) return;
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const touchQuery = window.matchMedia('(hover: none) and (pointer: coarse)');
     let reducedMotion = motionQuery.matches;
 
+    let stableViewH = Math.max(1, window.innerHeight || document.documentElement.clientHeight);
+    let lastLayoutW = 0;
+    let lastDocH = 0;
+    let lastBtnLeft = 0;
+    let lastBtnBottom = 0;
+    let lastBtnWidth = 0;
     let metrics: LayoutMetrics = {
-      viewW: svg.clientWidth || document.documentElement.clientWidth || window.innerWidth,
-      viewH: svg.clientHeight || document.documentElement.clientHeight || window.innerHeight,
+      viewW: Math.max(1, svg.getBoundingClientRect().width || document.documentElement.clientWidth || window.innerWidth),
+      viewH: stableViewH,
       isPhone: false,
       isCompactWidth: false,
       isShortViewport: false,
@@ -289,7 +328,7 @@ export default function ScrollReactiveThread({
       maxDeformX: 36,
       maxDeformY: 68
     };
-    let docH = Math.max(document.documentElement.scrollHeight, metrics.viewH);
+    let docH = measureDocumentHeight(svg, stableViewH);
     let knots: MasterKnot[] = [];
     let segCumU: number[] = [];
     let segMonoY: number[] = [];
@@ -305,6 +344,7 @@ export default function ScrollReactiveThread({
     let prevAngleDeg: number | null = null;
     let rafId = 0;
     let resizeRafId = 0;
+    let pendingForceResize = false;
     let lastFrameTime = 0;
     let initialized = false;
     let disposed = false;
@@ -344,9 +384,22 @@ export default function ScrollReactiveThread({
     };
 
     const rebuildPathLayout = () => {
-      const viewW = Math.max(1, svg.clientWidth || document.documentElement.clientWidth || window.innerWidth);
-      const viewH = Math.max(1, svg.clientHeight || document.documentElement.clientHeight || window.innerHeight);
-      docH = Math.max(document.documentElement.scrollHeight, viewH);
+      const isTouch = touchQuery.matches;
+      const viewW = Math.max(
+        1,
+        svg.getBoundingClientRect().width || document.documentElement.clientWidth || window.innerWidth
+      );
+      const liveViewH = Math.max(1, window.innerHeight || document.documentElement.clientHeight);
+      if (!initialized || !isTouch || Math.abs(viewW - lastLayoutW) > 1) {
+        stableViewH = liveViewH;
+      }
+      const viewH = stableViewH;
+      docH = measureDocumentHeight(svg, viewH);
+      lastLayoutW = viewW;
+      lastDocH = docH;
+
+      svg.style.height = `${docH}px`;
+      svg.setAttribute('viewBox', `0 0 ${viewW} ${docH}`);
 
       const isPhone = viewW <= 600;
       const isMobile = viewW <= 680;
@@ -380,6 +433,7 @@ export default function ScrollReactiveThread({
         viewW - (dotsRightReserve > 0 ? Math.max(24, dotsRightReserve - 4) : minDisplacedX)
       );
 
+      const touchScale = isTouch ? 0.35 : 1;
       metrics = {
         viewW,
         viewH,
@@ -389,32 +443,37 @@ export default function ScrollReactiveThread({
         arrowScale: viewW <= 420 ? 0.78 : isMobile ? 0.84 : isCompactWidth ? 0.92 : 1,
         minDisplacedX,
         maxDisplacedX,
-        maxDeformX: viewW <= 420 ? 10 : isPhone ? 14 : isCompactWidth ? 20 : 26,
-        maxDeformY: isPhone
+        maxDeformX: (viewW <= 420 ? 10 : isPhone ? 14 : isCompactWidth ? 20 : 26) * touchScale,
+        maxDeformY: (isPhone
           ? Math.min(26, Math.round(viewH * 0.08))
           : isCompactWidth || isShortViewport
             ? Math.min(34, Math.round(viewH * 0.1))
-            : 46
+            : 46) * touchScale
       };
 
-      const sections = readSectionMap(viewH);
+      const bodyRect = document.body.getBoundingClientRect();
+      const sections = readSectionMap(docH, bodyRect.top);
       const home = sections.home;
-      const scrollYNow = window.scrollY;
       const stackSingleCol = isSingleColumnGrid('#stack > .stack-split', 900, viewW);
       const aboutSingleCol = isSingleColumnGrid('#about .about-grid', 960, viewW);
       const contactSingleCol = isSingleColumnGrid('#contact .contact', 820, viewW);
 
-      // Anchor origin directly behind the Hero "Explore Projects" button
+      // Anchor origin solidly inside the Hero "Explore Projects" button in pure document coords
       const exploreBtn = document.querySelector<HTMLElement>('.hero .btn-lime');
       let heroPts: Point2D[];
       if (exploreBtn) {
         const br = exploreBtn.getBoundingClientRect();
-        const btnRight = br.right;
-        const btnBottom = br.bottom + scrollYNow;
+        const btnLeft = br.left - bodyRect.left;
+        const btnRight = br.right - bodyRect.left;
+        const btnBottom = br.bottom - bodyRect.top;
+        lastBtnLeft = btnLeft;
+        lastBtnBottom = btnBottom;
+        lastBtnWidth = br.width;
+
         const anchorX = isCompactWidth && !isShortViewport
-          ? clamp(br.left + br.width * 0.82, minBaseX, maxBaseX)
-          : clamp(btnRight - 14, minBaseX, maxBaseX);
-        const anchorY = btnBottom - 4;
+          ? clamp(btnLeft + br.width * 0.82, minBaseX, maxBaseX)
+          : clamp(btnRight - 18, minBaseX, maxBaseX);
+        const anchorY = btnBottom - 9;
 
         if (isCompactWidth && !isShortViewport) {
           // Stacked tablet/phone: arc cleanly off Explore Projects to the open right margin
@@ -492,14 +551,15 @@ export default function ScrollReactiveThread({
       const prevKnots = knots;
       const nextKnots: MasterKnot[] = rawPts.map((pt, index) => {
         const old = prevKnots[index];
+        const locked = index === 0 || (isTouch && index <= 1);
         return {
           baseX: pt.x,
           baseY: pt.y,
-          // Keep the button anchor locked at (0, 0) so the thread never detaches
-          dx: index === 0 ? 0 : (old ? old.dx : 0),
-          dy: index === 0 ? 0 : (old ? old.dy : 0),
-          vx: index === 0 ? 0 : (old ? old.vx : 0),
-          vy: index === 0 ? 0 : (old ? old.vy : 0),
+          // Keep the button anchor (and initial exit tangent on touch) welded at (0, 0)
+          dx: locked ? 0 : (old ? old.dx : 0),
+          dy: locked ? 0 : (old ? old.dy : 0),
+          vx: locked ? 0 : (old ? old.vx : 0),
+          vy: locked ? 0 : (old ? old.vy : 0),
           bendSign: Math.sin(index * 0.72 + 0.4),
           omega: 6.8 + (index % 4) * 0.75,
           u: 0,
@@ -538,11 +598,13 @@ export default function ScrollReactiveThread({
       restSpanIndex = clamp(heroPts.length - 1, 1, Math.max(1, baseSegs.length - 2));
 
       const strokeW = viewW <= 480 ? '1.5' : isMobile ? '1.6' : isCompactWidth ? '1.85' : '2.1';
-      const glowW = viewW <= 480 ? '6.6' : isMobile ? '7.2' : isCompactWidth ? '8.0' : '9.0';
+      const glowW = viewW <= 480 ? '7.2' : isMobile ? '8.0' : isCompactWidth ? '8.4' : '9.2';
+      const glowCoreW = viewW <= 480 ? '4.4' : isMobile ? '4.8' : isCompactWidth ? '5.2' : '5.6';
       const shadowW = viewW <= 480 ? '2.6' : isMobile ? '2.8' : isCompactWidth ? '3.1' : '3.5';
       const textureW = viewW <= 480 ? '0.65' : isMobile ? '0.7' : isCompactWidth ? '0.8' : '0.9';
       mainPath.setAttribute('stroke-width', strokeW);
       glowPath.setAttribute('stroke-width', glowW);
+      if (glowCorePath) glowCorePath.setAttribute('stroke-width', glowCoreW);
       shadowPath.setAttribute('stroke-width', shadowW);
       texturePath.setAttribute('stroke-width', textureW);
 
@@ -551,7 +613,7 @@ export default function ScrollReactiveThread({
         const role = node.dataset.role;
         node.setAttribute(
           'stroke-width',
-          role === 'glow' ? glowW : role === 'shadow' ? shadowW : strokeW
+          role === 'glow' ? glowW : role === 'glow-core' ? glowCoreW : role === 'shadow' ? shadowW : strokeW
         );
       });
 
@@ -562,7 +624,7 @@ export default function ScrollReactiveThread({
       }
     };
 
-    const renderGeometry = (scrollY: number) => {
+    const renderGeometry = () => {
       if (knots.length < 2) return;
 
       const clampedU = clamp(tipU, 0.002, 1);
@@ -578,11 +640,40 @@ export default function ScrollReactiveThread({
       const u1 = segCumU[segIdx + 1];
       const localT = clamp((clampedU - u0) / Math.max(1e-5, u1 - u0), 0.001, 1);
 
-      const { minDisplacedX, maxDisplacedX, arrowScale } = metrics;
-      const displaced: Point2D[] = knots.map((k, index) => ({
-        x: index === 0 ? k.baseX : clamp(k.baseX + k.dx, minDisplacedX, maxDisplacedX),
-        y: (index === 0 ? k.baseY : k.baseY + k.dy) - scrollY
-      }));
+      const isTouch = touchQuery.matches;
+      const { minDisplacedX, maxDisplacedX, arrowScale, isCompactWidth, isShortViewport } = metrics;
+      const displaced: Point2D[] = knots.map((k, index) => {
+        const locked = index === 0 || (isTouch && index <= 1);
+        return {
+          x: locked ? k.baseX : clamp(k.baseX + k.dx, minDisplacedX, maxDisplacedX),
+          y: locked ? k.baseY : k.baseY + k.dy
+        };
+      });
+
+      // On desktop, follow live 3D scroll-depth transforms on .hero .btn-lime so the knot never detaches
+      if (!isTouch && knots.length >= 2 && window.scrollY < Math.max(metrics.viewH * 1.4, knots[0].baseY + 240)) {
+        const exploreBtn = document.querySelector<HTMLElement>('.hero .btn-lime');
+        if (exploreBtn) {
+          const bodyRect = document.body.getBoundingClientRect();
+          const br = exploreBtn.getBoundingClientRect();
+          if (br.width > 0 && br.height > 0) {
+            const liveInsetY = clamp(br.height * 0.22, 6, 10);
+            const liveX = isCompactWidth && !isShortViewport
+              ? clamp(br.left - bodyRect.left + br.width * 0.82, minDisplacedX, maxDisplacedX)
+              : clamp(br.right - bodyRect.left - Math.min(18, br.width * 0.14), minDisplacedX, maxDisplacedX);
+            const liveY = br.bottom - bodyRect.top - liveInsetY;
+            const dx0 = liveX - knots[0].baseX;
+            const dy0 = liveY - knots[0].baseY;
+            displaced[0] = { x: liveX, y: liveY };
+            if (Math.abs(dx0) > 0.1 || Math.abs(dy0) > 0.1) {
+              displaced[1] = {
+                x: clamp(displaced[1].x + dx0 * 0.5, minDisplacedX, maxDisplacedX),
+                y: displaced[1].y + dy0 * 0.5
+              };
+            }
+          }
+        }
+      }
 
       const segs = buildBSplineSegments(displaced);
       if (!segs.length) return;
@@ -611,6 +702,7 @@ export default function ScrollReactiveThread({
 
       const d = parts.join(' ');
       glowPath.setAttribute('d', d);
+      if (glowCorePath) glowCorePath.setAttribute('d', d);
       shadowPath.setAttribute('d', d);
       mainPath.setAttribute('d', d);
       texturePath.setAttribute('d', d);
@@ -622,9 +714,11 @@ export default function ScrollReactiveThread({
       while (deltaAngle < -180) deltaAngle += 360;
       prevAngleDeg += deltaAngle;
 
-      const stretchX = arrowScale * clamp(arrowScaleLag, 0.9, 1.12);
-      const stretchY = arrowScale * clamp(2 - arrowScaleLag, 0.92, 1.08);
-      const displayAngle = tipAngleDeg + clamp(arrowAngleVel * 0.015, -6, 6);
+      const stretchX = isTouch ? arrowScale : arrowScale * clamp(arrowScaleLag, 0.9, 1.12);
+      const stretchY = isTouch ? arrowScale : arrowScale * clamp(2 - arrowScaleLag, 0.92, 1.08);
+      const displayAngle = isTouch
+        ? tipAngleDeg
+        : tipAngleDeg + clamp(arrowAngleVel * 0.015, -6, 6);
 
       arrowGroup.setAttribute(
         'transform',
@@ -651,10 +745,12 @@ export default function ScrollReactiveThread({
           k.vx = 0;
           k.vy = 0;
         }
-        renderGeometry(scrollY);
+        renderGeometry();
         lastFrameTime = 0;
         return;
       }
+
+      const isTouch = touchQuery.matches;
 
       // Measure scroll velocity in px/sec and smooth fast trackpad/wheel jitter
       const rawVel = (scrollY - lastScrollY) / dt;
@@ -667,25 +763,39 @@ export default function ScrollReactiveThread({
 
       // 1. Damped elastic spring on endpoint progression (produces natural lag & recoil on reversal)
       const targetU = computeTargetU(scrollY);
-      const omegaTip = 9.0;
-      const zetaTip = 0.72;
+      const omegaTip = isTouch ? 11.5 : 9.0;
+      const zetaTip = isTouch ? 0.92 : 0.72;
       const tipAcc = omegaTip * omegaTip * (targetU - tipU) - 2 * zetaTip * omegaTip * tipVel;
       tipVel += tipAcc * dt;
       tipU = clamp(tipU + tipVel * dt, 0.002, 1);
 
-      // Subtle arrowhead stretch/recoil response tied to tip speed
-      const targetScaleLag = 1 + Math.abs(impulse) * 0.08 - (impulse < 0 ? 0.03 : 0);
-      arrowScaleLag += (targetScaleLag - arrowScaleLag) * (1 - Math.exp(-dt * 12));
-      arrowAngleVel += (smoothedScrollVel - arrowAngleVel) * (1 - Math.exp(-dt * 10));
+      // Subtle arrowhead stretch/recoil response on desktop; constant size on touch/mobile
+      if (isTouch) {
+        arrowScaleLag = 1;
+        arrowAngleVel = 0;
+      } else {
+        const targetScaleLag = 1 + Math.abs(impulse) * 0.08 - (impulse < 0 ? 0.03 : 0);
+        arrowScaleLag += (targetScaleLag - arrowScaleLag) * (1 - Math.exp(-dt * 12));
+        arrowAngleVel += (smoothedScrollVel - arrowAngleVel) * (1 - Math.exp(-dt * 10));
+      }
 
-      // 2. Per-knot spring physics: curves retain momentum on reversal before bending back
+      // 2. Per-knot spring physics: keep Hero exit knots pinned tight on touch/mobile
       const { maxDeformX, maxDeformY } = metrics;
       let maxEnergy = Math.abs(tipU - targetU) + Math.abs(tipVel) * 0.05;
+      const startIdx = isTouch ? 2 : 1;
+      for (let i = 0; i < startIdx && i < knots.length; i++) {
+        knots[i].dx = 0;
+        knots[i].dy = 0;
+        knots[i].vx = 0;
+        knots[i].vy = 0;
+      }
 
-      for (let i = 1; i < knots.length; i++) {
+      for (let i = startIdx; i < knots.length; i++) {
         const k = knots[i];
-        // Taper elastic whip gently near the pinned button anchor (knots 1..2)
-        const anchorEase = clamp((i - 0.5) / 2.2, 0.25, 1);
+        // Taper elastic whip gently near the pinned button anchor
+        const anchorEase = isTouch
+          ? clamp((i - 1.5) / 2.5, 0.2, 1)
+          : clamp((i - 0.5) / 2.2, 0.25, 1);
         const distFromTip = Math.abs(k.u - tipU);
         const envelope = Math.exp(-distFromTip * 4.2) * anchorEase;
         const waveBias = 0.72 + 0.28 * Math.cos(i * 0.75);
@@ -716,8 +826,9 @@ export default function ScrollReactiveThread({
         );
       }
 
-      renderGeometry(scrollY);
+      renderGeometry();
 
+      // Keep scrolling wake active on desktop if button's 3D perspective settles with scroll
       const stillScrolling = Math.abs(smoothedScrollVel) > 2.5 || Math.abs(tipU - targetU) > TIP_SETTLE_EPSILON;
       const stillSprings = maxEnergy > REST_SETTLE_EPSILON;
 
@@ -736,7 +847,7 @@ export default function ScrollReactiveThread({
         smoothedScrollVel = 0;
         arrowScaleLag = 1;
         arrowAngleVel = 0;
-        renderGeometry(scrollY);
+        renderGeometry();
         lastFrameTime = 0;
       }
     };
@@ -745,7 +856,7 @@ export default function ScrollReactiveThread({
       if (disposed) return;
       if (reducedMotion) {
         tipU = computeTargetU(window.scrollY);
-        renderGeometry(window.scrollY);
+        renderGeometry();
         return;
       }
       if (!rafId && !document.hidden) {
@@ -753,24 +864,56 @@ export default function ScrollReactiveThread({
       }
     };
 
-    const applyResize = () => {
-      if (disposed) return;
+    const shouldSkipResize = (force: boolean): boolean => {
+      if (force || !initialized || !touchQuery.matches) return false;
+      const curW = Math.max(
+        1,
+        svg.getBoundingClientRect().width || document.documentElement.clientWidth || window.innerWidth
+      );
+      const curDocH = measureDocumentHeight(svg, stableViewH);
+      if (Math.abs(curW - lastLayoutW) > 1 || Math.abs(curDocH - lastDocH) > 40) {
+        return false;
+      }
+      const exploreBtn = document.querySelector<HTMLElement>('.hero .btn-lime');
+      if (exploreBtn) {
+        const bodyRect = document.body.getBoundingClientRect();
+        const br = exploreBtn.getBoundingClientRect();
+        if (
+          Math.abs(br.left - bodyRect.left - lastBtnLeft) > 2 ||
+          Math.abs(br.bottom - bodyRect.top - lastBtnBottom) > 2 ||
+          Math.abs(br.width - lastBtnWidth) > 2
+        ) {
+          return false;
+        }
+      }
+      return true;
+    };
+
+    const applyResize = (force: boolean) => {
+      if (disposed || shouldSkipResize(force)) return;
       rebuildPathLayout();
       lastScrollY = window.scrollY;
       if (reducedMotion) {
         tipU = computeTargetU(lastScrollY);
       }
-      renderGeometry(lastScrollY);
+      renderGeometry();
       wake();
     };
 
-    const scheduleResize = () => {
-      if (disposed || resizeRafId) return;
+    const scheduleResize = (force = false) => {
+      if (disposed) return;
+      pendingForceResize = pendingForceResize || force;
+      if (resizeRafId) return;
       resizeRafId = requestAnimationFrame(() => {
         resizeRafId = 0;
-        applyResize();
+        const shouldForce = pendingForceResize;
+        pendingForceResize = false;
+        applyResize(shouldForce);
       });
     };
+
+    const onResize = () => scheduleResize(false);
+    const onForceResize = () => scheduleResize(true);
 
     const onMotionChange = () => {
       reducedMotion = motionQuery.matches;
@@ -794,13 +937,12 @@ export default function ScrollReactiveThread({
     };
 
     rebuildPathLayout();
-    renderGeometry(window.scrollY);
+    renderGeometry();
 
     const resizeObserver =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleResize) : null;
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
     if (resizeObserver) {
       resizeObserver.observe(document.documentElement);
-      resizeObserver.observe(document.body);
       for (const selector of ['.hero .btn-lime', '#home', '#projects', '#stack', '#about', '#contact', 'footer']) {
         const el = document.querySelector<HTMLElement>(selector);
         if (el) resizeObserver.observe(el);
@@ -808,13 +950,14 @@ export default function ScrollReactiveThread({
     }
 
     window.addEventListener('scroll', wake, { passive: true });
-    window.addEventListener('resize', scheduleResize, { passive: true });
-    window.addEventListener('orientationchange', scheduleResize, { passive: true });
-    window.visualViewport?.addEventListener('resize', scheduleResize, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onForceResize, { passive: true });
+    window.visualViewport?.addEventListener('resize', onResize, { passive: true });
+    touchQuery.addEventListener('change', onForceResize);
     motionQuery.addEventListener('change', onMotionChange);
     document.addEventListener('visibilitychange', onVisibilityChange);
     document.fonts?.ready.then(() => {
-      if (!disposed) scheduleResize();
+      if (!disposed) onForceResize();
     });
 
     return () => {
@@ -823,9 +966,10 @@ export default function ScrollReactiveThread({
       if (resizeRafId) cancelAnimationFrame(resizeRafId);
       resizeObserver?.disconnect();
       window.removeEventListener('scroll', wake);
-      window.removeEventListener('resize', scheduleResize);
-      window.removeEventListener('orientationchange', scheduleResize);
-      window.visualViewport?.removeEventListener('resize', scheduleResize);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onForceResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
+      touchQuery.removeEventListener('change', onForceResize);
       motionQuery.removeEventListener('change', onMotionChange);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
@@ -835,18 +979,27 @@ export default function ScrollReactiveThread({
     <svg
       ref={svgRef}
       className={`scroll-reactive-thread ${className}`.trim()}
+      preserveAspectRatio="xMinYMin meet"
       aria-hidden="true"
       focusable="false"
     >
-      {/* Soft feathered light-green ambient glow */}
+      {/* Soft feathered light-green ambient glow (zero-blur multi-stroke on touch/Android for 60fps+) */}
       <path
         ref={glowPathRef}
         fill="none"
         stroke="#C2FA58"
-        strokeOpacity="0.62"
+        strokeOpacity={useBlurGlow ? '0.62' : '0.18'}
         strokeLinecap="round"
         strokeLinejoin="round"
-        style={{ filter: 'blur(4.5px)' }}
+        style={useBlurGlow ? { filter: 'blur(4.5px)' } : undefined}
+      />
+      <path
+        ref={glowCorePathRef}
+        fill="none"
+        stroke="#C2FA58"
+        strokeOpacity={useBlurGlow ? '0' : '0.28'}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
       {/* Delicate sage-green edge halo so lighter green stays crisp on ivory/pearl */}
       <path
@@ -877,13 +1030,13 @@ export default function ScrollReactiveThread({
       />
       {/* Custom two-stroke irregular hand-drawn arrowhead anchored at endpoint (0, 0) */}
       <g ref={arrowGroupRef}>
-        <g style={{ filter: 'blur(3.5px)' }}>
+        <g style={useBlurGlow ? { filter: 'blur(3.5px)' } : undefined}>
           <path
             data-role="glow"
             d="M -11.2 -6.3 Q -5.3 -2.5 0.35 -0.1"
             fill="none"
             stroke="#C2FA58"
-            strokeOpacity="0.62"
+            strokeOpacity={useBlurGlow ? '0.62' : '0.18'}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -892,11 +1045,29 @@ export default function ScrollReactiveThread({
             d="M -9.8 6.8 Q -4.6 3.1 0.2 0.2"
             fill="none"
             stroke="#C2FA58"
-            strokeOpacity="0.62"
+            strokeOpacity={useBlurGlow ? '0.62' : '0.18'}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         </g>
+        <path
+          data-role="glow-core"
+          d="M -11.2 -6.3 Q -5.3 -2.5 0.35 -0.1"
+          fill="none"
+          stroke="#C2FA58"
+          strokeOpacity={useBlurGlow ? '0' : '0.28'}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          data-role="glow-core"
+          d="M -9.8 6.8 Q -4.6 3.1 0.2 0.2"
+          fill="none"
+          stroke="#C2FA58"
+          strokeOpacity={useBlurGlow ? '0' : '0.28'}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
         <path
           data-role="shadow"
           d="M -11.2 -6.3 Q -5.3 -2.5 0.35 -0.1"

@@ -23,6 +23,7 @@ import LaserFlow from '@/components/LaserFlow';
 import GridDistortion from '@/components/GridDistortion';
 import HeroParticleBurst from '@/components/HeroParticleBurst';
 import MicroSlats from '@/components/MicroSlats';
+import PhilosophyLoopRail from '@/components/PhilosophyLoopRail';
 import PixelImageReveal from '@/components/PixelImageReveal';
 import ScrollReactiveThread from '@/components/ScrollReactiveThread';
 import VariableProximity from '@/components/VariableProximity';
@@ -454,6 +455,7 @@ function initSkillTooltip(): () => void {
 function SmoothScroll() {
   useEffect(() => {
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const touchDevice = window.matchMedia('(hover: none) and (pointer: coarse)');
     const compactViewport = window.matchMedia('(max-width: 900px), (max-height: 640px)');
     const tightViewport = window.matchMedia('(max-width: 600px), (max-height: 480px)');
     const hero = document.querySelector<HTMLElement>('#home');
@@ -477,55 +479,66 @@ function SmoothScroll() {
     };
 
     const updateScrollDepth = () => {
+      // Skip 3D perspective/translateZ churn on touch devices so Android/iOS scroll stays on the hardware compositor
+      if (touchDevice.matches) {
+        clearScrollDepth();
+        return;
+      }
       const viewportHeight = Math.max(1, window.innerHeight || document.documentElement.clientHeight);
       const motionScale = tightViewport.matches ? 0.35 : compactViewport.matches ? 0.55 : 1;
       const heroRect = hero?.getBoundingClientRect() ?? null;
       const stackRect = stack?.getBoundingClientRect() ?? null;
       const aboutRect = about?.getBoundingClientRect() ?? null;
       const contactRect = contact?.getBoundingClientRect() ?? null;
-      const heroExit = heroRect
-        ? clamp(-heroRect.top / Math.max(heroRect.height * 0.8, viewportHeight), 0, 1)
-        : 0;
-      const stackProgress = getProgress(stackRect, viewportHeight);
-      const aboutProgress = getProgress(aboutRect, viewportHeight);
-      const contactProgress = getProgress(contactRect, viewportHeight);
 
-      if (heroCopy) {
-        heroCopy.style.setProperty('--hero-copy-y', `${-heroExit * 18 * motionScale}px`);
-        heroCopy.style.setProperty('--hero-copy-z', `${-heroExit * 32 * motionScale}px`);
-        heroCopy.style.setProperty('--hero-copy-scale', `${1 - heroExit * 0.02 * motionScale}`);
-      }
-      if (heroArt) {
-        heroArt.style.setProperty('--hero-art-y', `${-heroExit * 24 * motionScale}px`);
-        heroArt.style.setProperty('--hero-art-z', `${-heroExit * 72 * motionScale}px`);
-        heroArt.style.setProperty('--hero-art-scale', `${1 - heroExit * 0.035 * motionScale}`);
+      if (heroRect && heroRect.bottom > -40 && heroRect.top < viewportHeight + 40) {
+        const heroExit = clamp(-heroRect.top / Math.max(heroRect.height * 0.8, viewportHeight), 0, 1);
+        if (heroCopy) {
+          heroCopy.style.setProperty('--hero-copy-y', `${-heroExit * 18 * motionScale}px`);
+          heroCopy.style.setProperty('--hero-copy-z', `${-heroExit * 32 * motionScale}px`);
+          heroCopy.style.setProperty('--hero-copy-scale', `${1 - heroExit * 0.02 * motionScale}`);
+        }
+        if (heroArt) {
+          heroArt.style.setProperty('--hero-art-y', `${-heroExit * 24 * motionScale}px`);
+          heroArt.style.setProperty('--hero-art-z', `${-heroExit * 72 * motionScale}px`);
+          heroArt.style.setProperty('--hero-art-scale', `${1 - heroExit * 0.035 * motionScale}`);
+        }
       }
 
-      const stackPhase = (stackProgress - 0.5) * 2;
-      const stackFocus = Math.sin(stackProgress * Math.PI);
-      stackCards.forEach((card, index) => {
-        const offset = index - (stackCards.length - 1) / 2;
-        const side = index % 2 === 0 ? 1 : -1;
-        card.style.setProperty('--stack-y', `${stackPhase * side * 8 * motionScale}px`);
-        card.style.setProperty('--stack-z', `${(stackFocus * 24 - Math.abs(offset) * 6) * motionScale}px`);
-        card.style.setProperty('--stack-rotate', `${stackPhase * side * 2.2 * motionScale}deg`);
-      });
+      if (stackRect && stackRect.bottom > -80 && stackRect.top < viewportHeight + 80) {
+        const stackProgress = getProgress(stackRect, viewportHeight);
+        const stackPhase = (stackProgress - 0.5) * 2;
+        const stackFocus = Math.sin(stackProgress * Math.PI);
+        stackCards.forEach((card, index) => {
+          const offset = index - (stackCards.length - 1) / 2;
+          const side = index % 2 === 0 ? 1 : -1;
+          card.style.setProperty('--stack-y', `${stackPhase * side * 8 * motionScale}px`);
+          card.style.setProperty('--stack-z', `${(stackFocus * 24 - Math.abs(offset) * 6) * motionScale}px`);
+          card.style.setProperty('--stack-rotate', `${stackPhase * side * 2.2 * motionScale}deg`);
+        });
+      }
 
-      const aboutPhase = (aboutProgress - 0.5) * 2;
-      aboutPanels.forEach((panel, index) => {
-        const side = index === 0 ? -1 : 1;
-        panel.style.setProperty('--about-y', `${aboutPhase * side * 10 * motionScale}px`);
-        panel.style.setProperty('--about-z', `${(10 - Math.abs(aboutPhase) * 10) * side * motionScale}px`);
-        panel.style.setProperty('--about-rotate', `${aboutPhase * side * 1.4 * motionScale}deg`);
-      });
+      if (aboutRect && aboutRect.bottom > -80 && aboutRect.top < viewportHeight + 80) {
+        const aboutProgress = getProgress(aboutRect, viewportHeight);
+        const aboutPhase = (aboutProgress - 0.5) * 2;
+        aboutPanels.forEach((panel, index) => {
+          const side = index === 0 ? -1 : 1;
+          panel.style.setProperty('--about-y', `${aboutPhase * side * 10 * motionScale}px`);
+          panel.style.setProperty('--about-z', `${(10 - Math.abs(aboutPhase) * 10) * side * motionScale}px`);
+          panel.style.setProperty('--about-rotate', `${aboutPhase * side * 1.4 * motionScale}deg`);
+        });
+      }
 
-      const contactPhase = (contactProgress - 0.5) * 2;
-      const contactFocus = 1 - Math.abs(contactPhase);
-      contactItems.forEach((item, index) => {
-        item.style.setProperty('--contact-y', `${contactPhase * (index - 1.5) * 3 * motionScale}px`);
-        item.style.setProperty('--contact-z', `${(contactFocus * 20 - index * 3) * motionScale}px`);
-        item.style.setProperty('--contact-rotate', `${-contactPhase * (index % 2 ? 1 : -1) * motionScale}deg`);
-      });
+      if (contactRect && contactRect.bottom > -80 && contactRect.top < viewportHeight + 80) {
+        const contactProgress = getProgress(contactRect, viewportHeight);
+        const contactPhase = (contactProgress - 0.5) * 2;
+        const contactFocus = 1 - Math.abs(contactPhase);
+        contactItems.forEach((item, index) => {
+          item.style.setProperty('--contact-y', `${contactPhase * (index - 1.5) * 3 * motionScale}px`);
+          item.style.setProperty('--contact-z', `${(contactFocus * 20 - index * 3) * motionScale}px`);
+          item.style.setProperty('--contact-rotate', `${-contactPhase * (index % 2 ? 1 : -1) * motionScale}deg`);
+        });
+      }
     };
 
     const clearScrollDepth = () => {
@@ -567,14 +580,35 @@ function SmoothScroll() {
     const syncMotionPreference = () => {
       removeScrollListener?.();
       removeScrollListener = undefined;
+      lenis?.destroy();
+      lenis = undefined;
 
       if (motionPreference.matches) {
-        lenis?.destroy();
-        lenis = undefined;
         clearScrollDepth();
-      } else if (!lenis) {
-        lenis = new Lenis({ autoRaf: true, anchors: true });
-        removeScrollListener = lenis.on('scroll', updateScrollDepthWhenEnabled);
+        return;
+      }
+
+      const isTouch = touchDevice.matches;
+      lenis = new Lenis({
+        autoRaf: true,
+        autoResize: true,
+        anchors: {
+          duration: isTouch ? 0.65 : 0.9,
+          easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t))
+        },
+        lerp: 0.085,
+        smoothWheel: !isTouch,
+        wheelMultiplier: 0.92,
+        touchMultiplier: 1,
+        syncTouch: false, // Preserve silky native hardware-composited touch momentum on Android/iOS
+        allowNestedScroll: true,
+        stopInertiaOnNavigate: true
+      });
+
+      if (isTouch) {
+        clearScrollDepth();
+      } else {
+        removeScrollListener = lenis.on('scroll', () => scheduleDepthUpdate(false));
         updateScrollDepth();
       }
     };
@@ -590,6 +624,7 @@ function SmoothScroll() {
     window.visualViewport?.addEventListener('resize', onViewportResize, { passive: true });
     compactViewport.addEventListener('change', onViewportResize);
     tightViewport.addEventListener('change', onViewportResize);
+    touchDevice.addEventListener('change', syncMotionPreference);
     syncMotionPreference();
     motionPreference.addEventListener('change', syncMotionPreference);
     document.fonts?.ready.then(() => {
@@ -601,6 +636,7 @@ function SmoothScroll() {
       if (depthRafId) cancelAnimationFrame(depthRafId);
       resizeObserver?.disconnect();
       motionPreference.removeEventListener('change', syncMotionPreference);
+      touchDevice.removeEventListener('change', syncMotionPreference);
       compactViewport.removeEventListener('change', onViewportResize);
       tightViewport.removeEventListener('change', onViewportResize);
       window.removeEventListener('resize', onViewportResize);
@@ -764,9 +800,37 @@ function StackSkillFallingText() {
   );
 }
 
+function useNearViewport(sectionId: string, rootMargin = '450px 0px'): boolean {
+  const [active, setActive] = useState(false);
+
+  useEffect(() => {
+    if (active) return;
+    const section = document.getElementById(sectionId);
+    if (!section) return;
+    if (!('IntersectionObserver' in window)) {
+      setActive(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          setActive(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin, threshold: 0 }
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [active, sectionId, rootMargin]);
+
+  return active;
+}
+
 function StackGrainientBackground() {
+  const active = useNearViewport('stack', '450px 0px');
   const target = document.getElementById('stack-grainient-root');
-  if (!target) return null;
+  if (!active || !target) return null;
 
   return createPortal(
     <Grainient
@@ -793,8 +857,9 @@ function StackGrainientBackground() {
 }
 
 function ContactDistortionBackground() {
+  const active = useNearViewport('contact', '450px 0px');
   const target = document.getElementById('contact-effect-root');
-  if (!target) return null;
+  if (!active || !target) return null;
 
   return createPortal(
     <GridDistortion
@@ -815,8 +880,9 @@ function ContactDistortionBackground() {
 }
 
 function AboutMicroSlatsBackground() {
+  const active = useNearViewport('about', '450px 0px');
   const target = document.getElementById('about-microslats-root');
-  if (!target) return null;
+  if (!active || !target) return null;
 
   return createPortal(
     <MicroSlats
@@ -951,7 +1017,7 @@ function PortfolioProximityTextEffects() {
       return;
     }
 
-    const selector = 'h1, h2, h3, h4, h5, h6, strong, b';
+    const selector = 'h1, h2, h3, h4, h5, h6, strong, b, .hero h1 .hero-lead, .hero h1 .hero-accent';
     const headingSelector = 'h1, h2, h3, h4, h5, h6';
 
     const pruneDisconnected = () => {
@@ -1038,6 +1104,12 @@ function PortfolioScrollThread() {
   return createPortal(<ScrollReactiveThread />, document.body);
 }
 
+function PortfolioPhilosophyRail() {
+  const target = document.getElementById('philosophy-rail-root');
+  if (!target) return null;
+  return createPortal(<PhilosophyLoopRail />, target);
+}
+
 const mount = document.getElementById('laser-flow-root');
 if (mount) {
   const root = createRoot(mount);
@@ -1045,6 +1117,7 @@ if (mount) {
     <>
       <SmoothScroll />
       <PortfolioScrollThread />
+      <PortfolioPhilosophyRail />
       <HeroParticleBursts />
       <PixelImageReveal
         targetSelector=".hero-portrait-media"
