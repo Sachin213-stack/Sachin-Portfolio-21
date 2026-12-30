@@ -23,6 +23,7 @@ import LaserFlow from '@/components/LaserFlow';
 import GridDistortion from '@/components/GridDistortion';
 import HeroParticleBurst from '@/components/HeroParticleBurst';
 import MicroSlats from '@/components/MicroSlats';
+import PixelImageReveal from '@/components/PixelImageReveal';
 import ScrollReactiveThread from '@/components/ScrollReactiveThread';
 import VariableProximity from '@/components/VariableProximity';
 import './index.css';
@@ -1045,6 +1046,25 @@ if (mount) {
       <SmoothScroll />
       <PortfolioScrollThread />
       <HeroParticleBursts />
+      <PixelImageReveal
+        targetSelector=".hero-portrait-media"
+        effect="assemble"
+        duration={2.4}
+        pixelSize={5}
+        spacing={1}
+        roundness={0}
+        colorFrom="image"
+        brightness={130}
+        glow={60}
+        glowSize={14}
+        scatter={45}
+        travel={24}
+        smoothness={50}
+        easing="easeInOut"
+        fit="contain"
+        positionX={50}
+        positionY={100}
+      />
       <StackLaserBackground />
       <StackGrainientBackground />
       <StackSkillFallingText />

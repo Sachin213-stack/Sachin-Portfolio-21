@@ -56,58 +56,38 @@ interface LayoutMetrics {
   maxDeformY: number;
 }
 
-// Organic path spanning the full portfolio: asymmetric loops, varied curvatures,
-// resting in calm margins and weaving naturally between foreground blocks.
-const WAYPOINTS: WaypointSpec[] = [
-  // Hero (#home): airy entry and an asymmetric loop on the open right canvas
-  { section: 'home', yFrac: 0.07, xFrac: 0.85, mobileXFrac: 0.88, compactXFrac: 0.87 },
-  { section: 'home', yFrac: 0.21, xFrac: 0.77, mobileXFrac: 0.81, compactXFrac: 0.80 },
-  { section: 'home', yFrac: 0.34, xFrac: 0.65, mobileXFrac: 0.72, compactXFrac: 0.72 },
-  { section: 'home', yFrac: 0.47, xFrac: 0.76, mobileXFrac: 0.84, compactXFrac: 0.83 },
-  { section: 'home', yFrac: 0.37, xFrac: 0.90, mobileXFrac: 0.92, compactXFrac: 0.92 },
-  { section: 'home', yFrac: 0.22, xFrac: 0.86, mobileXFrac: 0.89, compactXFrac: 0.88 },
-  { section: 'home', yFrac: 0.30, xFrac: 0.69, mobileXFrac: 0.74, compactXFrac: 0.75 },
-  { section: 'home', yFrac: 0.56, xFrac: 0.60, mobileXFrac: 0.68, compactXFrac: 0.70 },
-  { section: 'home', yFrac: 0.84, xFrac: 0.74, mobileXFrac: 0.84, compactXFrac: 0.83 },
+// Flowing C2 ribbon waypoints after the dynamically anchored Hero "Explore Projects" button.
+// Wide, generous arcs replace tight hairpins for smooth, effortless curvature.
+const DOWNSTREAM_WAYPOINTS: WaypointSpec[] = [
+  // Projects (#projects): broad right margin sweep gliding gently left into a soft lower arc
+  { section: 'projects', yFrac: 0.08, xFrac: 0.87, mobileXFrac: 0.91 },
+  { section: 'projects', yFrac: 0.24, xFrac: 0.93, mobileXFrac: 0.94 },
+  { section: 'projects', yFrac: 0.41, xFrac: 0.78, mobileXFrac: 0.86 },
+  { section: 'projects', yFrac: 0.56, xFrac: 0.22, mobileXFrac: 0.14 },
+  { section: 'projects', yFrac: 0.72, xFrac: 0.08, mobileXFrac: 0.07 },
+  { section: 'projects', yFrac: 0.88, xFrac: 0.24, mobileXFrac: 0.16 },
 
-  // Projects (#projects): wide arc by heading, right fold loop, sweeping diagonal to left loop
-  { section: 'projects', yFrac: 0.07, xFrac: 0.89, mobileXFrac: 0.92 },
-  { section: 'projects', yFrac: 0.20, xFrac: 0.79, mobileXFrac: 0.85 },
-  { section: 'projects', yFrac: 0.34, xFrac: 0.92, mobileXFrac: 0.93 },
-  { section: 'projects', yFrac: 0.47, xFrac: 0.83, mobileXFrac: 0.87 },
-  { section: 'projects', yFrac: 0.58, xFrac: 0.14, mobileXFrac: 0.10 },
-  { section: 'projects', yFrac: 0.69, xFrac: 0.07, mobileXFrac: 0.06 },
-  { section: 'projects', yFrac: 0.77, xFrac: 0.18, mobileXFrac: 0.15 },
-  { section: 'projects', yFrac: 0.66, xFrac: 0.22, mobileXFrac: 0.20 },
-  { section: 'projects', yFrac: 0.62, xFrac: 0.11, mobileXFrac: 0.08 },
-  { section: 'projects', yFrac: 0.89, xFrac: 0.26, mobileXFrac: 0.18 },
+  // Stack (#stack): open sweeping S-arc along the right margin drifting gently leftward
+  { section: 'stack', yFrac: 0.12, xFrac: 0.76, mobileXFrac: 0.86, compactXFrac: 0.85 },
+  { section: 'stack', yFrac: 0.30, xFrac: 0.92, mobileXFrac: 0.94, compactXFrac: 0.93 },
+  { section: 'stack', yFrac: 0.52, xFrac: 0.84, mobileXFrac: 0.88, compactXFrac: 0.88 },
+  { section: 'stack', yFrac: 0.74, xFrac: 0.32, mobileXFrac: 0.20, compactXFrac: 0.22 },
+  { section: 'stack', yFrac: 0.90, xFrac: 0.14, mobileXFrac: 0.10, compactXFrac: 0.11 },
 
-  // Stack (#stack): open right header loop, drifting down past stack cards into skill fall
-  { section: 'stack', yFrac: 0.10, xFrac: 0.77, mobileXFrac: 0.84, compactXFrac: 0.84 },
-  { section: 'stack', yFrac: 0.19, xFrac: 0.91, mobileXFrac: 0.93, compactXFrac: 0.93 },
-  { section: 'stack', yFrac: 0.31, xFrac: 0.82, mobileXFrac: 0.86, compactXFrac: 0.86 },
-  { section: 'stack', yFrac: 0.22, xFrac: 0.66, mobileXFrac: 0.71, compactXFrac: 0.77 },
-  { section: 'stack', yFrac: 0.14, xFrac: 0.79, mobileXFrac: 0.83, compactXFrac: 0.84 },
-  { section: 'stack', yFrac: 0.48, xFrac: 0.89, mobileXFrac: 0.92, compactXFrac: 0.92 },
-  { section: 'stack', yFrac: 0.82, xFrac: 0.21, mobileXFrac: 0.14, compactXFrac: 0.14 },
+  // About (#about): single fluid S-curve weaving through the center breathing space
+  { section: 'about', yFrac: 0.24, xFrac: 0.14, mobileXFrac: 0.10, compactXFrac: 0.11 },
+  { section: 'about', yFrac: 0.52, xFrac: 0.50, mobileXFrac: 0.80, compactXFrac: 0.82 },
+  { section: 'about', yFrac: 0.79, xFrac: 0.84, mobileXFrac: 0.89, compactXFrac: 0.90 },
 
-  // About (#about): asymmetric S-curve weaving between the story and spec table
-  { section: 'about', yFrac: 0.22, xFrac: 0.12, mobileXFrac: 0.08, compactXFrac: 0.09 },
-  { section: 'about', yFrac: 0.50, xFrac: 0.49, mobileXFrac: 0.82, compactXFrac: 0.84 },
-  { section: 'about', yFrac: 0.76, xFrac: 0.86, mobileXFrac: 0.89, compactXFrac: 0.90 },
-
-  // Contact (#contact) & Footer: closing loop between intro/form and resting tail
-  { section: 'contact', yFrac: 0.18, xFrac: 0.90, mobileXFrac: 0.92, compactXFrac: 0.92 },
-  { section: 'contact', yFrac: 0.37, xFrac: 0.47, mobileXFrac: 0.18, compactXFrac: 0.15 },
-  { section: 'contact', yFrac: 0.57, xFrac: 0.36, mobileXFrac: 0.11, compactXFrac: 0.09 },
-  { section: 'contact', yFrac: 0.66, xFrac: 0.52, mobileXFrac: 0.24, compactXFrac: 0.20 },
-  { section: 'contact', yFrac: 0.48, xFrac: 0.44, mobileXFrac: 0.16, compactXFrac: 0.13 },
-  { section: 'contact', yFrac: 0.86, xFrac: 0.65, mobileXFrac: 0.78, compactXFrac: 0.80 },
-  { section: 'footer', yFrac: 0.42, xFrac: 0.76, mobileXFrac: 0.84, compactXFrac: 0.84 }
+  // Contact (#contact) & Footer: wide languid closing wave
+  { section: 'contact', yFrac: 0.20, xFrac: 0.86, mobileXFrac: 0.91, compactXFrac: 0.90 },
+  { section: 'contact', yFrac: 0.44, xFrac: 0.46, mobileXFrac: 0.16, compactXFrac: 0.15 },
+  { section: 'contact', yFrac: 0.68, xFrac: 0.36, mobileXFrac: 0.12, compactXFrac: 0.11 },
+  { section: 'contact', yFrac: 0.88, xFrac: 0.62, mobileXFrac: 0.76, compactXFrac: 0.78 },
+  { section: 'footer', yFrac: 0.46, xFrac: 0.76, mobileXFrac: 0.84, compactXFrac: 0.84 }
 ];
 
-const INITIAL_REST_KNOT_INDEX = 7; // Resting endpoint in Hero on initial page load
-const CATMULL_ALPHA = 0.5; // Centripetal parameterization prevents cusps on tight loops
+const HERO_REST_SPAN_INDEX = 4; // Resting arrowhead end inside Hero on initial load
 const REST_SETTLE_EPSILON = 0.04;
 const TIP_SETTLE_EPSILON = 0.00015;
 
@@ -120,30 +100,40 @@ function dist(a: Point2D, b: Point2D): number {
 }
 
 /**
- * Converts a centripetal Catmull-Rom span (p0 -> p1 -> p2 -> p3) into an exact
- * SVG cubic Bezier segment from p1 to p2 with C1-continuous control handles.
+ * Converts a polyline of knots into exact C2-continuous clamped uniform cubic
+ * B-spline Bezier segments. Repeating the first and last knots guarantees exact
+ * attachment to the "Explore Projects" button and smooth curvature everywhere.
  */
-function catmullSpanToBezier(p0: Point2D, p1: Point2D, p2: Point2D, p3: Point2D): CubicSegment {
-  const t01 = Math.max(1e-3, Math.pow(dist(p0, p1), CATMULL_ALPHA));
-  const t12 = Math.max(1e-3, Math.pow(dist(p1, p2), CATMULL_ALPHA));
-  const t23 = Math.max(1e-3, Math.pow(dist(p2, p3), CATMULL_ALPHA));
-
-  const m1x =
-    p2.x - p1.x + t12 * ((p1.x - p0.x) / t01 - (p2.x - p0.x) / (t01 + t12));
-  const m1y =
-    p2.y - p1.y + t12 * ((p1.y - p0.y) / t01 - (p2.y - p0.y) / (t01 + t12));
-
-  const m2x =
-    p2.x - p1.x + t12 * ((p3.x - p2.x) / t23 - (p3.x - p1.x) / (t12 + t23));
-  const m2y =
-    p2.y - p1.y + t12 * ((p3.y - p2.y) / t23 - (p3.y - p1.y) / (t12 + t23));
-
-  return {
-    p0: p1,
-    c1: { x: p1.x + m1x / 3, y: p1.y + m1y / 3 },
-    c2: { x: p2.x - m2x / 3, y: p2.y - m2y / 3 },
-    p1: p2
-  };
+function buildBSplineSegments(pts: Point2D[]): CubicSegment[] {
+  const n = pts.length;
+  if (n < 2) return [];
+  const padded: Point2D[] = [pts[0], pts[0], ...pts, pts[n - 1], pts[n - 1]];
+  const segments: CubicSegment[] = [];
+  for (let i = 0; i < padded.length - 3; i++) {
+    const p0 = padded[i];
+    const p1 = padded[i + 1];
+    const p2 = padded[i + 2];
+    const p3 = padded[i + 3];
+    segments.push({
+      p0: {
+        x: (p0.x + 4 * p1.x + p2.x) / 6,
+        y: (p0.y + 4 * p1.y + p2.y) / 6
+      },
+      c1: {
+        x: (4 * p1.x + 2 * p2.x) / 6,
+        y: (4 * p1.y + 2 * p2.y) / 6
+      },
+      c2: {
+        x: (2 * p1.x + 4 * p2.x) / 6,
+        y: (2 * p1.y + 4 * p2.y) / 6
+      },
+      p1: {
+        x: (p1.x + 4 * p2.x + p3.x) / 6,
+        y: (p1.y + 4 * p2.y + p3.y) / 6
+      }
+    });
+  }
+  return segments;
 }
 
 function evalCubic(seg: CubicSegment, t: number): Point2D {
@@ -265,7 +255,7 @@ function measureDotsRightReserve(viewW: number): number {
 }
 
 export default function ScrollReactiveThread({
-  color = '#EDEAE2',
+  color = '#A4F042',
   className = ''
 }: ScrollReactiveThreadProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -302,6 +292,8 @@ export default function ScrollReactiveThread({
     let docH = Math.max(document.documentElement.scrollHeight, metrics.viewH);
     let knots: MasterKnot[] = [];
     let segCumU: number[] = [];
+    let segMonoY: number[] = [];
+    let restSpanIndex = HERO_REST_SPAN_INDEX;
 
     // Scroll & spring state (never triggers React re-renders)
     let lastScrollY = window.scrollY;
@@ -318,33 +310,34 @@ export default function ScrollReactiveThread({
     let disposed = false;
 
     const computeTargetU = (scrollY: number): number => {
-      if (knots.length < 2) return 0.16;
-      const restKnot = knots[INITIAL_REST_KNOT_INDEX] ?? knots[0];
-      const lastKnot = knots[knots.length - 1];
+      if (segCumU.length < 2 || segMonoY.length < 2) return 0.14;
+      const safeRestIdx = clamp(restSpanIndex, 0, segCumU.length - 2);
+      const restMonoY = segMonoY[safeRestIdx] ?? 0;
+      const lastMonoY = segMonoY[segMonoY.length - 1] ?? restMonoY;
       const { viewH, isShortViewport } = metrics;
       const maxScroll = Math.max(1, docH - viewH);
       const scrollFrac = clamp(scrollY / maxScroll, 0, 1);
 
-      const minRatio = isShortViewport ? 0.28 : 0.35;
-      const maxRatio = isShortViewport ? 0.62 : 0.68;
-      const bottomMargin = isShortViewport ? Math.max(28, Math.round(viewH * 0.1)) : 58;
+      const minRatio = isShortViewport ? 0.34 : 0.42;
+      const maxRatio = isShortViewport ? 0.78 : 0.84;
+      const bottomMargin = isShortViewport ? Math.max(28, Math.round(viewH * 0.1)) : 62;
       const minStartY = viewH * minRatio;
       const maxStartY = Math.max(minStartY, Math.min(viewH * maxRatio, viewH - bottomMargin - 16));
-      const startViewY = clamp(restKnot.baseY, minStartY, maxStartY);
+      const startViewY = clamp(restMonoY, minStartY, maxStartY);
       const endViewY = Math.max(startViewY, viewH - bottomMargin);
       const desiredDocY = clamp(
         scrollY + startViewY + (endViewY - startViewY) * scrollFrac,
-        restKnot.monoY,
-        lastKnot.monoY
+        restMonoY,
+        lastMonoY
       );
 
-      for (let i = INITIAL_REST_KNOT_INDEX; i < knots.length - 1; i++) {
-        const a = knots[i];
-        const b = knots[i + 1];
-        if (desiredDocY <= b.monoY) {
-          const span = Math.max(1, b.monoY - a.monoY);
-          const local = clamp((desiredDocY - a.monoY) / span, 0, 1);
-          return a.u + (b.u - a.u) * local;
+      for (let i = safeRestIdx; i < segMonoY.length - 1; i++) {
+        const y0 = segMonoY[i];
+        const y1 = segMonoY[i + 1];
+        if (desiredDocY <= y1) {
+          const span = Math.max(1, y1 - y0);
+          const local = clamp((desiredDocY - y0) / span, 0, 1);
+          return segCumU[i] + (segCumU[i + 1] - segCumU[i]) * local;
         }
       }
       return 1;
@@ -396,18 +389,77 @@ export default function ScrollReactiveThread({
         arrowScale: viewW <= 420 ? 0.78 : isMobile ? 0.84 : isCompactWidth ? 0.92 : 1,
         minDisplacedX,
         maxDisplacedX,
-        maxDeformX: viewW <= 420 ? 14 : isPhone ? 20 : isCompactWidth ? 28 : 36,
+        maxDeformX: viewW <= 420 ? 10 : isPhone ? 14 : isCompactWidth ? 20 : 26,
         maxDeformY: isPhone
-          ? Math.min(36, Math.round(viewH * 0.1))
+          ? Math.min(26, Math.round(viewH * 0.08))
           : isCompactWidth || isShortViewport
-            ? Math.min(48, Math.round(viewH * 0.12))
-            : 68
+            ? Math.min(34, Math.round(viewH * 0.1))
+            : 46
       };
 
       const sections = readSectionMap(viewH);
+      const home = sections.home;
+      const scrollYNow = window.scrollY;
       const stackSingleCol = isSingleColumnGrid('#stack > .stack-split', 900, viewW);
       const aboutSingleCol = isSingleColumnGrid('#about .about-grid', 960, viewW);
       const contactSingleCol = isSingleColumnGrid('#contact .contact', 820, viewW);
+
+      // Anchor origin directly behind the Hero "Explore Projects" button
+      const exploreBtn = document.querySelector<HTMLElement>('.hero .btn-lime');
+      let heroPts: Point2D[];
+      if (exploreBtn) {
+        const br = exploreBtn.getBoundingClientRect();
+        const btnRight = br.right;
+        const btnBottom = br.bottom + scrollYNow;
+        const anchorX = isCompactWidth && !isShortViewport
+          ? clamp(br.left + br.width * 0.82, minBaseX, maxBaseX)
+          : clamp(btnRight - 14, minBaseX, maxBaseX);
+        const anchorY = btnBottom - 4;
+
+        if (isCompactWidth && !isShortViewport) {
+          // Stacked tablet/phone: arc cleanly off Explore Projects to the open right margin
+          heroPts = [
+            { x: anchorX, y: anchorY },
+            { x: clamp(btnRight + 10, minBaseX, maxBaseX), y: anchorY + 38 },
+            { x: clamp(canvasLeft + canvasW * 0.88, minBaseX, maxBaseX), y: anchorY + 86 },
+            { x: clamp(canvasLeft + canvasW * 0.90, minBaseX, maxBaseX), y: Math.max(anchorY + 170, home.top + home.height * 0.60) },
+            { x: clamp(canvasLeft + canvasW * 0.82, minBaseX, maxBaseX), y: home.top + home.height * 0.80 },
+            { x: clamp(canvasLeft + canvasW * 0.88, minBaseX, maxBaseX), y: home.top + home.height * 0.94 }
+          ];
+        } else if (isShortViewport && isCompactWidth) {
+          // Landscape phone: gentle low ribbon underneath CTAs toward the portrait
+          heroPts = [
+            { x: anchorX, y: anchorY },
+            { x: clamp(btnRight + 18, minBaseX, maxBaseX), y: anchorY + 26 },
+            { x: clamp(canvasLeft + canvasW * 0.36, minBaseX, maxBaseX), y: Math.min(home.top + home.height * 0.88, anchorY + 62) },
+            { x: clamp(canvasLeft + canvasW * 0.52, minBaseX, maxBaseX), y: home.top + home.height * 0.78 },
+            { x: clamp(canvasLeft + canvasW * 0.62, minBaseX, maxBaseX), y: home.top + home.height * 0.86 },
+            { x: clamp(canvasLeft + canvasW * 0.74, minBaseX, maxBaseX), y: home.top + home.height * 0.95 }
+          ];
+        } else {
+          // Desktop / laptop / wide / tablet landscape: sweeping C2 S-curve into the open center canyon
+          const openMidX = clamp(canvasLeft + canvasW * 0.35, minBaseX, maxBaseX);
+          const openArchX = clamp(canvasLeft + canvasW * 0.45, minBaseX, maxBaseX);
+          const restX = clamp(canvasLeft + canvasW * 0.56, minBaseX, maxBaseX);
+          const exitX = clamp(canvasLeft + canvasW * 0.70, minBaseX, maxBaseX);
+          heroPts = [
+            { x: anchorX, y: anchorY },
+            { x: clamp(btnRight + 22, minBaseX, maxBaseX), y: anchorY + 38 },
+            { x: Math.max(btnRight + 70, openMidX), y: Math.min(home.top + home.height * 0.88, anchorY + 118) },
+            { x: openArchX, y: home.top + home.height * 0.72 },
+            { x: restX, y: home.top + home.height * 0.79 },
+            { x: exitX, y: home.top + home.height * 0.94 }
+          ];
+        }
+      } else {
+        heroPts = [
+          { x: clamp(canvasLeft + canvasW * 0.14, minBaseX, maxBaseX), y: home.top + home.height * 0.70 },
+          { x: clamp(canvasLeft + canvasW * 0.28, minBaseX, maxBaseX), y: home.top + home.height * 0.82 },
+          { x: clamp(canvasLeft + canvasW * 0.44, minBaseX, maxBaseX), y: home.top + home.height * 0.72 },
+          { x: clamp(canvasLeft + canvasW * 0.56, minBaseX, maxBaseX), y: home.top + home.height * 0.79 },
+          { x: clamp(canvasLeft + canvasW * 0.70, minBaseX, maxBaseX), y: home.top + home.height * 0.94 }
+        ];
+      }
 
       const resolveXFrac = (wp: WaypointSpec): number => {
         if (isMobile && wp.mobileXFrac !== undefined) return wp.mobileXFrac;
@@ -425,70 +477,70 @@ export default function ScrollReactiveThread({
         }
       };
 
+      const rawPts: Point2D[] = [
+        ...heroPts,
+        ...DOWNSTREAM_WAYPOINTS.map((wp) => {
+          const bounds = sections[wp.section];
+          const xFrac = resolveXFrac(wp);
+          return {
+            x: clamp(canvasLeft + xFrac * canvasW, minBaseX, maxBaseX),
+            y: bounds.top + wp.yFrac * bounds.height
+          };
+        })
+      ];
+
       const prevKnots = knots;
-      const nextKnots: MasterKnot[] = WAYPOINTS.map((wp, index) => {
-        const bounds = sections[wp.section];
-        const xFrac = resolveXFrac(wp);
-        const baseX = clamp(canvasLeft + xFrac * canvasW, minBaseX, maxBaseX);
-        const baseY = bounds.top + wp.yFrac * bounds.height;
+      const nextKnots: MasterKnot[] = rawPts.map((pt, index) => {
         const old = prevKnots[index];
         return {
-          baseX,
-          baseY,
-          dx: old ? old.dx : 0,
-          dy: old ? old.dy : 0,
-          vx: old ? old.vx : 0,
-          vy: old ? old.vy : 0,
-          // Asymmetric alternating lateral bow profile per knot
-          bendSign: Math.sin(index * 1.47 + 0.55),
-          omega: 7.4 + (index % 5) * 0.9,
+          baseX: pt.x,
+          baseY: pt.y,
+          // Keep the button anchor locked at (0, 0) so the thread never detaches
+          dx: index === 0 ? 0 : (old ? old.dx : 0),
+          dy: index === 0 ? 0 : (old ? old.dy : 0),
+          vx: index === 0 ? 0 : (old ? old.vx : 0),
+          vy: index === 0 ? 0 : (old ? old.vy : 0),
+          bendSign: Math.sin(index * 0.72 + 0.4),
+          omega: 6.8 + (index % 4) * 0.75,
           u: 0,
-          monoY: baseY
+          monoY: pt.y
         };
       });
 
-      // Compute arc-length parameterization & monotonic document-Y envelope on resting geometry
-      const segLengths: number[] = [];
-      let totalLen = 0;
-      for (let i = 0; i < nextKnots.length - 1; i++) {
-        const p0 = nextKnots[Math.max(0, i - 1)];
-        const p1 = nextKnots[i];
-        const p2 = nextKnots[i + 1];
-        const p3 = nextKnots[Math.min(nextKnots.length - 1, i + 2)];
-        const seg = catmullSpanToBezier(
-          { x: p0.baseX, y: p0.baseY },
-          { x: p1.baseX, y: p1.baseY },
-          { x: p2.baseX, y: p2.baseY },
-          { x: p3.baseX, y: p3.baseY }
-        );
-        const len = estimateSegmentLength(seg);
-        segLengths.push(len);
-        totalLen += len;
-      }
+      // Compute C2 B-spline arc-length parameterization & monotonic document-Y envelope
+      const baseSegs = buildBSplineSegments(nextKnots.map((k) => ({ x: k.baseX, y: k.baseY })));
+      const segLengths = baseSegs.map(estimateSegmentLength);
+      const totalLen = Math.max(1, segLengths.reduce((sum, l) => sum + l, 0));
 
       const cumU: number[] = [0];
       let acc = 0;
       for (let i = 0; i < segLengths.length; i++) {
         acc += segLengths[i];
-        cumU.push(acc / Math.max(1, totalLen));
+        cumU.push(acc / totalLen);
       }
 
-      let runningMonoY = nextKnots[0]?.baseY ?? 0;
+      const nextMonoY: number[] = [baseSegs[0]?.p0.y ?? 0];
+      let runningMonoY = nextMonoY[0];
+      for (let i = 0; i < baseSegs.length; i++) {
+        runningMonoY = Math.max(runningMonoY + 4, baseSegs[i].p1.y);
+        nextMonoY.push(runningMonoY);
+      }
+
+      // Store per-knot approximate u for smooth spring envelope weighting
       for (let i = 0; i < nextKnots.length; i++) {
-        nextKnots[i].u = cumU[i];
-        if (i > 0) {
-          runningMonoY = Math.max(runningMonoY + 4, nextKnots[i].baseY);
-        }
-        nextKnots[i].monoY = runningMonoY;
+        nextKnots[i].u = cumU[Math.min(i + 1, cumU.length - 1)] ?? 1;
+        nextKnots[i].monoY = nextMonoY[Math.min(i + 1, nextMonoY.length - 1)] ?? nextKnots[i].baseY;
       }
 
       knots = nextKnots;
       segCumU = cumU;
+      segMonoY = nextMonoY;
+      restSpanIndex = clamp(heroPts.length - 1, 1, Math.max(1, baseSegs.length - 2));
 
-      const strokeW = viewW <= 480 ? '1.35' : isMobile ? '1.45' : isCompactWidth ? '1.65' : '1.85';
-      const glowW = viewW <= 480 ? '4.8' : isMobile ? '5.4' : isCompactWidth ? '6.0' : '6.6';
-      const shadowW = viewW <= 480 ? '2.8' : isMobile ? '3.1' : isCompactWidth ? '3.4' : '3.8';
-      const textureW = viewW <= 480 ? '0.6' : isMobile ? '0.65' : isCompactWidth ? '0.72' : '0.8';
+      const strokeW = viewW <= 480 ? '1.5' : isMobile ? '1.6' : isCompactWidth ? '1.85' : '2.1';
+      const glowW = viewW <= 480 ? '6.6' : isMobile ? '7.2' : isCompactWidth ? '8.0' : '9.0';
+      const shadowW = viewW <= 480 ? '2.6' : isMobile ? '2.8' : isCompactWidth ? '3.1' : '3.5';
+      const textureW = viewW <= 480 ? '0.65' : isMobile ? '0.7' : isCompactWidth ? '0.8' : '0.9';
       mainPath.setAttribute('stroke-width', strokeW);
       glowPath.setAttribute('stroke-width', glowW);
       shadowPath.setAttribute('stroke-width', shadowW);
@@ -527,23 +579,22 @@ export default function ScrollReactiveThread({
       const localT = clamp((clampedU - u0) / Math.max(1e-5, u1 - u0), 0.001, 1);
 
       const { minDisplacedX, maxDisplacedX, arrowScale } = metrics;
-      const displaced: Point2D[] = knots.map((k) => ({
-        x: clamp(k.baseX + k.dx, minDisplacedX, maxDisplacedX),
-        y: k.baseY + k.dy - scrollY
+      const displaced: Point2D[] = knots.map((k, index) => ({
+        x: index === 0 ? k.baseX : clamp(k.baseX + k.dx, minDisplacedX, maxDisplacedX),
+        y: (index === 0 ? k.baseY : k.baseY + k.dy) - scrollY
       }));
 
-      const parts: string[] = [`M ${displaced[0].x.toFixed(1)} ${displaced[0].y.toFixed(1)}`];
-      let tipPoint: Point2D = displaced[0];
+      const segs = buildBSplineSegments(displaced);
+      if (!segs.length) return;
+      const safeSegIdx = clamp(segIdx, 0, segs.length - 1);
+
+      const parts: string[] = [`M ${segs[0].p0.x.toFixed(1)} ${segs[0].p0.y.toFixed(1)}`];
+      let tipPoint: Point2D = segs[0].p0;
       let tipAngleDeg = 90;
 
-      for (let i = 0; i <= segIdx; i++) {
-        const p0 = displaced[Math.max(0, i - 1)];
-        const p1 = displaced[i];
-        const p2 = displaced[i + 1];
-        const p3 = displaced[Math.min(displaced.length - 1, i + 2)];
-        const seg = catmullSpanToBezier(p0, p1, p2, p3);
-
-        if (i < segIdx) {
+      for (let i = 0; i <= safeSegIdx; i++) {
+        const seg = segs[i];
+        if (i < safeSegIdx) {
           parts.push(
             `C ${seg.c1.x.toFixed(1)} ${seg.c1.y.toFixed(1)}, ${seg.c2.x.toFixed(1)} ${seg.c2.y.toFixed(1)}, ${seg.p1.x.toFixed(1)} ${seg.p1.y.toFixed(1)}`
           );
@@ -631,21 +682,22 @@ export default function ScrollReactiveThread({
       const { maxDeformX, maxDeformY } = metrics;
       let maxEnergy = Math.abs(tipU - targetU) + Math.abs(tipVel) * 0.05;
 
-      for (let i = 0; i < knots.length; i++) {
+      for (let i = 1; i < knots.length; i++) {
         const k = knots[i];
-        // Concentrate elastic whip around the active moving endpoint & visible band
+        // Taper elastic whip gently near the pinned button anchor (knots 1..2)
+        const anchorEase = clamp((i - 0.5) / 2.2, 0.25, 1);
         const distFromTip = Math.abs(k.u - tipU);
-        const envelope = Math.exp(-distFromTip * 4.8);
-        const waveBias = 0.65 + 0.35 * Math.cos(i * 1.15);
+        const envelope = Math.exp(-distFromTip * 4.2) * anchorEase;
+        const waveBias = 0.72 + 0.28 * Math.cos(i * 0.75);
 
         // Downward scroll stretches curves trailing upward; upward reversal rebounds downward
         const targetDy =
-          -impulse * (maxDeformY * envelope + 12) * waveBias +
-          Math.abs(impulse) * 12 * Math.sin(i * 1.8) * envelope;
-        const targetDx = impulse * k.bendSign * (maxDeformX * envelope + 8);
+          -impulse * (maxDeformY * envelope + 8 * anchorEase) * waveBias +
+          Math.abs(impulse) * 8 * Math.sin(i * 0.9) * envelope;
+        const targetDx = impulse * k.bendSign * (maxDeformX * envelope + 5 * anchorEase);
 
         const stiffness = k.omega * k.omega;
-        const damping = 2 * 0.56 * k.omega;
+        const damping = 2 * 0.64 * k.omega;
 
         const ax = stiffness * (targetDx - k.dx) - damping * k.vx;
         const ay = stiffness * (targetDy - k.dy) - damping * k.vy;
@@ -749,7 +801,7 @@ export default function ScrollReactiveThread({
     if (resizeObserver) {
       resizeObserver.observe(document.documentElement);
       resizeObserver.observe(document.body);
-      for (const selector of ['#home', '#projects', '#stack', '#about', '#contact', 'footer']) {
+      for (const selector of ['.hero .btn-lime', '#home', '#projects', '#stack', '#about', '#contact', 'footer']) {
         const el = document.querySelector<HTMLElement>(selector);
         if (el) resizeObserver.observe(el);
       }
@@ -786,25 +838,26 @@ export default function ScrollReactiveThread({
       aria-hidden="true"
       focusable="false"
     >
-      {/* Subtle luminous off-white ambient glow */}
+      {/* Soft feathered light-green ambient glow */}
       <path
         ref={glowPathRef}
         fill="none"
-        stroke={color}
-        strokeOpacity="0.22"
+        stroke="#C2FA58"
+        strokeOpacity="0.62"
         strokeLinecap="round"
         strokeLinejoin="round"
+        style={{ filter: 'blur(4.5px)' }}
       />
-      {/* Delicate slate-teal relief halo so #EDEAE2 stays crisp on light pearl/ivory sections */}
+      {/* Delicate sage-green edge halo so lighter green stays crisp on ivory/pearl */}
       <path
         ref={shadowPathRef}
         fill="none"
-        stroke="#0B3048"
-        strokeOpacity="0.2"
+        stroke="#5D9E1E"
+        strokeOpacity="0.24"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {/* Primary organic off-white thread */}
+      {/* Primary smooth light-green thread */}
       <path
         ref={mainPathRef}
         fill="none"
@@ -813,51 +866,52 @@ export default function ScrollReactiveThread({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {/* Restrained hand-drawn fiber texture */}
+      {/* Continuous pale-lime inner sheen for a silky glowing core */}
       <path
         ref={texturePathRef}
         fill="none"
-        stroke="#FFFFFF"
-        strokeOpacity="0.34"
+        stroke="#F0FFC4"
+        strokeOpacity="0.58"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeDasharray="19 8 5 12 28 9"
       />
       {/* Custom two-stroke irregular hand-drawn arrowhead anchored at endpoint (0, 0) */}
       <g ref={arrowGroupRef}>
+        <g style={{ filter: 'blur(3.5px)' }}>
+          <path
+            data-role="glow"
+            d="M -11.2 -6.3 Q -5.3 -2.5 0.35 -0.1"
+            fill="none"
+            stroke="#C2FA58"
+            strokeOpacity="0.62"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            data-role="glow"
+            d="M -9.8 6.8 Q -4.6 3.1 0.2 0.2"
+            fill="none"
+            stroke="#C2FA58"
+            strokeOpacity="0.62"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
         <path
-          data-role="glow"
+          data-role="shadow"
           d="M -11.2 -6.3 Q -5.3 -2.5 0.35 -0.1"
           fill="none"
-          stroke={color}
-          strokeOpacity="0.22"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          data-role="glow"
-          d="M -9.8 6.8 Q -4.6 3.1 0.2 0.2"
-          fill="none"
-          stroke={color}
-          strokeOpacity="0.22"
+          stroke="#5D9E1E"
+          strokeOpacity="0.24"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         <path
           data-role="shadow"
-          d="M -11.2 -6.3 Q -5.3 -2.5 0.35 -0.1"
-          fill="none"
-          stroke="#0B3048"
-          strokeOpacity="0.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          data-role="shadow"
           d="M -9.8 6.8 Q -4.6 3.1 0.2 0.2"
           fill="none"
-          stroke="#0B3048"
-          strokeOpacity="0.2"
+          stroke="#5D9E1E"
+          strokeOpacity="0.24"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
